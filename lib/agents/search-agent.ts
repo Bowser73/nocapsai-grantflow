@@ -194,6 +194,8 @@ export async function runSearchAgent(
         focusAreas: hit.fundingCategories ?? [],
         sourceUrl,
         dataQuality: "VERIFIED" as const,
+        verificationStatus: "OFFICIAL_SOURCE_RETRIEVED" as const,
+        extractionWarnings: [] as string[],
         isActive,
         deadline: deadline ?? null,
         awardMin: hit.awardFloor ?? null,
@@ -217,6 +219,7 @@ export async function runSearchAgent(
           awardMax: mapped.awardMax,
           isActive: mapped.isActive,
           lastVerified: mapped.lastVerified,
+          verificationStatus: mapped.verificationStatus,
         },
       });
 
@@ -247,6 +250,20 @@ export async function runSearchAgent(
       opportunities: results,
       totalFound: data.hitCount,
       sourcesQueried: ["grants.gov"],
+      sourceStatuses: [
+        {
+          name: "Grants.gov",
+          type: "FEDERAL",
+          status: "searched",
+          message: "Federal Grants.gov opportunities were searched.",
+        },
+        {
+          name: "Local, community, corporate, and private foundations",
+          type: "LOCAL_PRIVATE",
+          status: "not_searched",
+          message: "These sources are not listed in Grants.gov and require official website import or manual verification.",
+        },
+      ],
     };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

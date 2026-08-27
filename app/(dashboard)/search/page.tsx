@@ -6,9 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import prisma from "@/lib/db/prisma";
-import { Search, ExternalLink, ArrowRight, Info, Zap } from "lucide-react";
+import { Search, ExternalLink, ArrowRight, Info, Zap, ShieldCheck, AlertTriangle, PlusCircle } from "lucide-react";
 import Link from "next/link";
 import { GrantSearchBox } from "@/components/search/grant-search-box";
+import { OfficialUrlImporter } from "@/components/opportunities/official-url-importer";
 
 export const metadata = { title: "Grant Search" };
 
@@ -55,14 +56,65 @@ export default async function SearchPage({
       matchScore: true,
       dataQuality: true,
       sourceUrl: true,
+      verificationStatus: true,
     },
   });
+
+  const verificationLabels: Record<string, string> = {
+    UNVERIFIED: "Unverified",
+    OFFICIAL_SOURCE_RETRIEVED: "Official source retrieved",
+    NEEDS_MANUAL_REVIEW: "Needs manual review",
+    VERIFIED_BY_USER: "Verified by user",
+    CLOSED: "Closed",
+    ARCHIVED: "Archived",
+  };
 
   return (
     <div>
       <Topbar title="Grant Search" userName={session.user.name ?? undefined} />
       <div className="p-6 max-w-5xl mx-auto space-y-5">
         <GrantSearchBox initialQuery={query} />
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <div className="rounded-lg border border-green-200 bg-green-50 px-3 py-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-green-800">
+              <ShieldCheck size={14} />
+              Grants.gov
+            </div>
+            <p className="mt-1 text-xs text-green-700">
+              Live federal search runs only when you click Search Live.
+            </p>
+          </div>
+          <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-blue-800">
+              <Info size={14} />
+              Saved Library
+            </div>
+            <p className="mt-1 text-xs text-blue-700">
+              Regular search checks opportunities already saved in GrantFlow.
+            </p>
+          </div>
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-amber-800">
+              <AlertTriangle size={14} />
+              Local / Private
+            </div>
+            <p className="mt-1 text-xs text-amber-700">
+              Community and private grants usually require website verification.
+            </p>
+          </div>
+          <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-gray-800">
+              <PlusCircle size={14} />
+              Imported / Manual
+            </div>
+            <p className="mt-1 text-xs text-gray-600">
+              Save verified pages with source status and extraction warnings.
+            </p>
+          </div>
+        </div>
+
+        <OfficialUrlImporter />
 
         {/* Live search confirmation banner */}
         {showedLive && (
@@ -120,6 +172,9 @@ export default async function SearchPage({
                       {grant.dataQuality === "UNCERTAIN" && (
                         <Badge variant="warning">Uncertain data</Badge>
                       )}
+                      <Badge variant={grant.verificationStatus === "VERIFIED_BY_USER" ? "success" : "warning"}>
+                        {verificationLabels[grant.verificationStatus] ?? grant.verificationStatus}
+                      </Badge>
                     </div>
                     <h3 className="text-sm font-semibold text-gray-900 mb-0.5">{grant.title}</h3>
                     <p className="text-xs text-gray-500 mb-2">{grant.funder}</p>
@@ -167,14 +222,37 @@ export default async function SearchPage({
           })}
 
           {grants.length === 0 && (
-            <div className="text-center py-12 text-gray-400">
+            <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-6 py-8 text-gray-600">
               <Search size={32} className="mx-auto mb-3 opacity-40" />
-              <p className="text-sm font-medium">No grants found</p>
-              <p className="text-xs mt-1">
+              <p className="text-sm font-semibold text-center">No saved grants matched this search</p>
+              <p className="text-xs mt-1 text-center text-gray-500">
                 {query
-                  ? `No results for "${query}" — try Search Live to pull from Grants.gov.`
-                  : "No active grants in database. Use Search Live to fetch from Grants.gov."}
+                  ? `GrantFlow searched your saved opportunity library for "${query}".`
+                  : "GrantFlow searched your saved opportunity library."}
               </p>
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="rounded-md border border-white bg-white px-3 py-2">
+                  <p className="font-semibold text-gray-700">What was searched</p>
+                  <p className="mt-1 text-gray-500">
+                    Saved GrantFlow opportunities. Grants.gov only if you clicked Search Live.
+                  </p>
+                </div>
+                <div className="rounded-md border border-white bg-white px-3 py-2">
+                  <p className="font-semibold text-gray-700">What may be missing</p>
+                  <p className="mt-1 text-gray-500">
+                    Local community foundations, corporate foundations, and private funders often are not listed on Grants.gov.
+                  </p>
+                </div>
+              </div>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <Link href="/funding-scout">
+                  <Button size="sm" variant="secondary">Open Recommended Sources</Button>
+                </Link>
+                <Link href="/opportunities/new">
+                  <Button size="sm" variant="secondary">Add Opportunity Manually</Button>
+                </Link>
+                <Button size="sm" variant="ghost">Paste an Official URL Above</Button>
+              </div>
             </div>
           )}
         </div>

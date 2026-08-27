@@ -55,8 +55,8 @@ export function GrantSearchBox({ initialQuery = "" }: { initialQuery?: string })
         <h2 className="text-sm font-semibold text-gray-900">AI Grant Search</h2>
       </div>
       <p className="text-xs text-gray-500 mb-4">
-        Search your existing grant library, or hit <strong>Search Live</strong> to pull
-        fresh results directly from Grants.gov.
+        Search your saved GrantFlow library, or use <strong>Search Live</strong> for
+        Grants.gov federal listings. Local and private funders need source review or import.
       </p>
 
       <div className="flex gap-2">
@@ -84,7 +84,7 @@ export function GrantSearchBox({ initialQuery = "" }: { initialQuery?: string })
               : <Zap size={15} className="text-amber-500" />
           }
         >
-          {isLiveSearching ? "Searching Grants.gov…" : "Search Live"}
+          {isLiveSearching ? "Searching Grants.gov..." : "Search Live"}
         </Button>
       </div>
 

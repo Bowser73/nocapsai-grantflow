@@ -51,6 +51,7 @@ export async function POST(req: NextRequest) {
       opportunities: result.opportunities,
       totalFound: result.totalFound,
       sourcesQueried: result.sourcesQueried,
+      sourceStatuses: result.sourceStatuses,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Search agent failed";

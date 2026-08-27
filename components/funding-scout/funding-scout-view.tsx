@@ -716,7 +716,7 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
                         )}
 
                         {/* ── Action row ── */}
-                        <div className="flex items-center justify-between pt-1 border-t border-gray-100">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1 border-t border-gray-100">
                           <a
                             href={bucket.url}
                             target="_blank"
@@ -727,28 +727,32 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
                             Visit {bucket.name}
                           </a>
 
-                          {bucket.canAddVerifiedOpportunity ? (
+                          <div className="flex flex-wrap gap-2">
+                            <Link href="/search">
+                              <Button size="sm" variant="ghost" icon={<ExternalLink size={14} />}>
+                                Import Grant URL
+                              </Button>
+                            </Link>
                             <Link href={newOpportunityUrl}>
                               <Button
                                 size="sm"
                                 variant="secondary"
                                 icon={<PlusCircle size={14} />}
                               >
-                                Add Verified Opportunity
+                                Add Manual Opportunity
                               </Button>
                             </Link>
-                          ) : (
                             <a
                               href={bucket.url}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex"
                             >
-                              <Button size="sm" variant="secondary" icon={<Search size={14} />}>
+                              <Button size="sm" variant={bucket.canAddVerifiedOpportunity ? "ghost" : "secondary"} icon={<Search size={14} />}>
                                 {bucket.researchActionLabel}
                               </Button>
                             </a>
-                          )}
+                          </div>
                         </div>
                       </div>
                     )}
