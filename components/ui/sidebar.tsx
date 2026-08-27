@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Sparkles,
   LogOut,
+  Inbox,
 } from "lucide-react";
 import { ProfileSwitcher } from "@/components/ui/profile-switcher";
 import type { OrgSummary } from "@/lib/user-orgs";
@@ -39,6 +40,11 @@ const navItems = [
     label: "Funding Scout",
     href: "/funding-scout",
     icon: Radar,
+  },
+  {
+    label: "Review Inbox",
+    href: "/review",
+    icon: Inbox,
   },
   {
     label: "Applications",
