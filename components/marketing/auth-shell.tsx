@@ -67,7 +67,9 @@ export function AuthShell({
             </div>
             <div className="px-6 py-6">{children}</div>
           </div>
-          <div className="nc-auth-footer mt-5 text-sm text-[#c5d6d3]">{footer}</div>
+          <div className="nc-auth-footer mt-5 text-sm text-[#c5d6d3]">{footer}
+            <Link href="/privacy" className="mt-2 inline-block underline">Privacy policy</Link>
+          </div>
         </div>
 
         {/* Promise panel */}
