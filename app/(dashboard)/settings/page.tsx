@@ -149,6 +149,10 @@ export default async function SettingsPage(
           />
         </Card>
       </div>
+      <p className="flex flex-wrap gap-4 text-sm">
+        <a className="underline" href="/privacy">Privacy policy</a>
+        <a className="underline" href="/delete-account">Request account deletion</a>
+      </p>
     </div>
   );
 }
