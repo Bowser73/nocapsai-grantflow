@@ -53,8 +53,9 @@ export const authConfig = {
         return true;
       }
 
-      // The public landing page
-      if (nextUrl.pathname === "/") return true;
+      // These pages and the Android association document are public.
+      const publicPaths = ["/", "/privacy", "/delete-account", "/.well-known/assetlinks.json"];
+      if (publicPaths.includes(nextUrl.pathname)) return true;
 
       // Require login for everything else
       if (!isLoggedIn) return false;
