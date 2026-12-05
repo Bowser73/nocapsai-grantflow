@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WebOffer } from "@/components/play-context";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import prisma from "@/lib/db/prisma";
@@ -70,7 +71,7 @@ export default async function Home() {
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-brand-700" aria-label="Page sections">
             <a href="#how" className="hover:text-brand-900 focus-ring rounded">How it works</a>
             <a href="#honest" className="hover:text-brand-900 focus-ring rounded">What it will not do</a>
-            <a href="#pricing" className="hover:text-brand-900 focus-ring rounded">Pricing</a>
+            <WebOffer><a href="#pricing" className="hover:text-brand-900 focus-ring rounded">Pricing</a></WebOffer>
           </nav>
           <div className="flex items-center gap-2">
             <Link href="/auth/login" className="focus-ring rounded px-3 h-10 inline-flex items-center text-sm font-semibold text-brand-700 hover:text-brand-900">
@@ -209,7 +210,7 @@ export default async function Home() {
         </section>
 
         {/* ── Pricing ────────────────────────────────────────── */}
-        <section id="pricing" className="mx-auto max-w-6xl px-5 py-16 md:py-24 scroll-mt-16">
+        <WebOffer><section id="pricing" className="mx-auto max-w-6xl px-5 py-16 md:py-24 scroll-mt-16">
           <h2 className="font-display font-extrabold text-3xl md:text-4xl leading-tight tracking-tight" style={{ fontStretch: "108%" }}>
             Pricing
           </h2>
@@ -266,6 +267,7 @@ export default async function Home() {
           )}
         </section>
 
+        </WebOffer>
         {/* ── Closing ────────────────────────────────────────── */}
         <section className="border-t border-rule bg-white">
           <div className="mx-auto max-w-6xl px-5 py-16 md:py-20 flex flex-col md:flex-row md:items-center md:justify-between gap-8">

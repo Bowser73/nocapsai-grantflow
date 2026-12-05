@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PlayContext } from "@/components/play-context";
 import { Archivo, Courier_Prime, Public_Sans } from "next/font/google";
 import "./globals.css";
 
@@ -25,7 +26,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${sans.variable} ${display.variable} ${typed.variable}`}>
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased"><PlayContext>{children}</PlayContext></body>
     </html>
   );
 }

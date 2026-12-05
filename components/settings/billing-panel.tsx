@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePlayContext } from "@/components/play-context";
 import { Button } from "@/components/ui/button";
 import { PRO_PRICE_LABEL, needsPaymentFix, type EffectivePlan, type PlanLimits } from "@/lib/billing/plans";
 
@@ -41,10 +42,12 @@ function Meter({ label, used, limit }: { label: string; used: number; limit: num
 }
 
 export function BillingPanel(props: Props) {
+  const play = usePlayContext();
   const [busy, setBusy] = useState<"checkout" | "portal" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   async function go(kind: "checkout" | "portal") {
+    if (play !== false) return;
     setBusy(kind);
     setError(null);
     try {
@@ -60,6 +63,9 @@ export function BillingPanel(props: Props) {
 
   const planName =
     props.storedPlan === "COMP" ? "Pro (complimentary)" : props.plan === "PRO" ? "Pro" : "Free";
+
+  if (play === null) return null;
+  if (play) return <p className="text-sm">Current plan: {planName}</p>;
 
   return (
     <div className="space-y-4">

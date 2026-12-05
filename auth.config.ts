@@ -54,7 +54,7 @@ export const authConfig = {
       }
 
       // These pages and the Android association document are public.
-      const publicPaths = ["/", "/privacy", "/delete-account", "/.well-known/assetlinks.json"];
+      const publicPaths = ["/", "/android", "/privacy", "/delete-account", "/.well-known/assetlinks.json"];
       if (publicPaths.includes(nextUrl.pathname)) return true;
 
       // Require login for everything else

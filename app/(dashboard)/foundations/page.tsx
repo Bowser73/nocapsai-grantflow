@@ -15,6 +15,7 @@ import {
 } from "@/lib/foundations/search";
 import { billingEnabled, planFor } from "@/lib/billing/entitlements";
 import { PRO_PRICE_LABEL } from "@/lib/billing/plans";
+import { WebOffer } from "@/components/play-context";
 
 export const metadata = { title: "Foundation Finder" };
 export const dynamic = "force-dynamic";
@@ -194,6 +195,7 @@ export default async function FoundationsPage(props: { searchParams?: Promise<Se
             </Card>
 
             {limited && result.total > result.rows.length && (
+              <WebOffer playFallback={<p className="text-sm">Showing the {FREE_RESULT_LIMIT} largest matches available with your plan.</p>}>
               <div className="flex items-center justify-between gap-4 rounded-lg border border-brand-200 bg-brand-50 px-5 py-4">
                 <p className="text-sm text-brand-800 flex items-center gap-2">
                   <Lock size={15} className="shrink-0" />
@@ -202,6 +204,7 @@ export default async function FoundationsPage(props: { searchParams?: Promise<Se
                 </p>
                 <Link href="/settings"><Button size="sm">See plans</Button></Link>
               </div>
+              </WebOffer>
             )}
 
             {!limited && pages > 1 && (
