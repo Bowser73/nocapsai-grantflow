@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { GrantSearchBox } from "@/components/search/grant-search-box";
+import { scoutTopics } from "@/lib/search/scout-topics";
+import { applicantFilterForOrg } from "@/lib/search/query";
 import {
   generateFundingScout,
   type FundingScoutReport,
@@ -338,14 +341,11 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
     setExpandedSources(new Set());
     setExpandedDisqualifiers(false);
     setSourceFilter("ALL");
-  }, [org.name, org.orgType]);
+  }, [org]);
 
   const handleRun = () => {
-    setRunning(true);
-    setTimeout(() => {
-      setReport(generateFundingScout(org));
-      setRunning(false);
-    }, 700);
+    setReport(generateFundingScout(org));
+    setRunning(false);
   };
 
   const toggleSource = (id: string) => {
@@ -374,9 +374,9 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
               <h2 className="text-base font-semibold text-gray-900">Funding Scout</h2>
             </div>
             <p className="text-sm text-gray-600 leading-relaxed">
-              Analyzes your organization profile and generates a prioritized funding strategy —
-              search terms, source buckets, fit angles, and disqualifier warnings.
-              No fabricated results: every source needs manual or live verification.
+              Find current federal opportunities using topics from your profile, then review
+              local and private funding sources and eligibility warnings below.
+              Planning recommendations are separate from live opportunity results.
             </p>
             {profileIncomplete && (
               <div className="mt-3 flex items-center gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
@@ -427,6 +427,17 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
             at {report.generatedAt.toLocaleTimeString()}
           </p>
 
+          <GrantSearchBox
+            key={report.generatedAt.toISOString()}
+            initialQuery={scoutTopics(org)[0]}
+            suggestions={scoutTopics(org)}
+            initialApplicant={applicantFilterForOrg(org.orgType)}
+            autoSearch
+          />
+          <div className="border-t pt-5">
+            <h2 className="text-lg font-semibold">Funding plan and research sources</h2>
+            <p className="text-sm text-gray-600">These profile-based recommendations are starting points for research, not verified open awards. Use the source links to check local and private programs.</p>
+          </div>
           {/* ── Funding Buckets (business profiles) ─────────────────────── */}
           <Card>
             <CardHeader>

@@ -1,110 +1,151 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Search, Sparkles, Zap, Loader2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Search, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { APPLICANT_FILTERS, type ApplicantFilter } from "@/lib/search/query";
+import { opportunityChecks } from "@/lib/search/fit-checks";
+import type { LiveSearchResult } from "@/lib/search/grants-gov";
 
-const SUGGESTIONS = [
-  "Find opioid awareness grants in Indiana",
-  "Find youth sports grants for a nonprofit",
-  "Find mental health and recovery grants under $100,000",
-  "Find federal grants for community outreach programs",
-  "Find small business technology grants",
-];
+const SUGGESTIONS = ["opioid", "youth sports", "mental health", "community outreach", "small business technology"];
+const currency = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
 
-export function GrantSearchBox({ initialQuery = "" }: { initialQuery?: string }) {
-  const router = useRouter();
+export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, initialApplicant = "all", autoSearch = false }: {
+  initialQuery?: string;
+  suggestions?: string[];
+  initialApplicant?: ApplicantFilter;
+  autoSearch?: boolean;
+}) {
   const [query, setQuery] = useState(initialQuery);
-  const [isLiveSearching, setIsLiveSearching] = useState(false);
-  const [liveError, setLiveError] = useState<string | null>(null);
+  const [applicant, setApplicant] = useState<ApplicantFilter>(initialApplicant);
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<LiveSearchResult | null>(null);
+  const request = useRef<AbortController | null>(null);
 
-  function handleSearch(q = query) {
+  const search = useCallback(async (q: string, filter: ApplicantFilter, offset = 0) => {
     if (!q.trim()) return;
-    router.push(`/search?q=${encodeURIComponent(q.trim())}`);
-  }
-
-  async function handleLiveSearch() {
-    const q = query.trim();
-    if (!q) return;
-    setIsLiveSearching(true);
-    setLiveError(null);
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setRunning(true);
+    setError(null);
+    if (!offset) setResult(null);
     try {
-      const res = await fetch("/api/agents/search", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ query: q }),
+      const response = await fetch("/api/grants/discover", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: q.trim(), applicant: filter, offset }), signal: controller.signal,
       });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error((err as { error?: string }).error ?? `Error ${res.status}`);
-      }
-      // Upsert complete — reload search page so server picks up new DB rows
-      router.push(`/search?q=${encodeURIComponent(q)}&live=1`);
+      const data = await response.json().catch(() => { throw new Error("Search returned an unreadable response. Please retry shortly."); });
+      if (!response.ok) throw new Error(data.error || "Search could not be completed.");
+      if (!Array.isArray(data.opportunities) || typeof data.totalFound !== "number") throw new Error("Search returned an unexpected response. Please retry.");
+      if (controller.signal.aborted) return;
+      setResult(previous => offset && previous ? {
+        ...data,
+        opportunities: Array.from(new Map([...previous.opportunities, ...data.opportunities].map(item => [item.externalId, item])).values()),
+        warnings: Array.from(new Set([...previous.warnings, ...data.warnings])),
+      } : data);
     } catch (err) {
-      setLiveError(err instanceof Error ? err.message : "Live search failed");
+      if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Search failed. Please retry.");
     } finally {
-      setIsLiveSearching(false);
+      if (!controller.signal.aborted) setRunning(false);
     }
-  }
+  }, []);
+
+  useEffect(() => {
+    setQuery(initialQuery);
+    setApplicant(initialApplicant);
+    setResult(null);
+    setError(null);
+    setRunning(false);
+    if (autoSearch && initialQuery.trim()) void search(initialQuery, initialApplicant);
+    return () => { request.current?.abort(); };
+  }, [initialQuery, initialApplicant, autoSearch, search]);
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-      <div className="flex items-center gap-2 mb-1">
-        <Sparkles size={16} className="text-brand-500" />
-        <h2 className="text-sm font-semibold text-gray-900">AI Grant Search</h2>
-      </div>
-      <p className="text-xs text-gray-500 mb-4">
-        Search your existing grant library, or hit <strong>Search Live</strong> to pull
-        fresh results directly from Grants.gov.
-      </p>
-
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-            className="w-full pl-9 pr-4 h-10 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
-            placeholder='e.g. "youth workforce development grants for nonprofits"'
-          />
-        </div>
-        <Button onClick={() => handleSearch()} icon={<Search size={15} />}>
-          Search
-        </Button>
-        <Button
-          onClick={handleLiveSearch}
-          disabled={isLiveSearching || !query.trim()}
-          variant="secondary"
-          icon={
-            isLiveSearching
-              ? <Loader2 size={15} className="animate-spin" />
-              : <Zap size={15} className="text-amber-500" />
-          }
-        >
-          {isLiveSearching ? "Searching Grants.gov…" : "Search Live"}
-        </Button>
-      </div>
-
-      {liveError && (
-        <p className="text-xs text-red-600 mt-2">
-          Live search failed: {liveError}
+    <section aria-label="Find current funding" className="space-y-4">
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
+        <h2 className="text-base font-semibold text-gray-900">Find current federal opportunities</h2>
+        <p className="text-sm text-gray-600 mt-1 mb-4">
+          Search Grants.gov now. Results include posted and forecast opportunities; a keyword match is not confirmation of eligibility.
+          Local and private funders are in <Link className="underline" href="/foundations">Foundation Search</Link>.
         </p>
-      )}
-
-      <div className="flex flex-wrap gap-2 mt-3">
-        {SUGGESTIONS.map((s) => (
-          <button
-            key={s}
-            onClick={() => { setQuery(s); handleSearch(s); }}
-            className="text-xs px-3 py-1 rounded-full border border-gray-200 text-gray-600 hover:border-brand-300 hover:text-brand-700 hover:bg-brand-50 transition-colors"
-          >
-            {s}
-          </button>
-        ))}
+        <form onSubmit={event => { event.preventDefault(); void search(query, applicant); }} className="space-y-3">
+          <div>
+            <label htmlFor="grant-search-topic" className="block text-sm font-medium mb-1">Funding topic</label>
+            <input id="grant-search-topic" type="search" maxLength={240} value={query}
+              onChange={event => setQuery(event.target.value)}
+              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-brand-500"
+              placeholder="e.g. opioid prevention or workforce training" required />
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
+            <div className="flex-1">
+              <label htmlFor="grant-applicant-type" className="block text-sm font-medium mb-1">Applicant type</label>
+              <select id="grant-applicant-type" value={applicant} onChange={event => setApplicant(event.target.value as ApplicantFilter)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                {Object.entries(APPLICANT_FILTERS).map(([value, item]) => <option key={value} value={value}>{item.label}</option>)}
+              </select>
+            </div>
+            <Button type="submit" loading={running} disabled={!query.trim()} icon={<Search size={15} />}>{running ? "Searching…" : "Search current opportunities"}</Button>
+            <Link className="inline-flex items-center justify-center rounded-md border border-gray-300 px-3 py-2 text-sm" href={`/search?mode=library&q=${encodeURIComponent(query.trim())}`}>Search saved library</Link>
+          </div>
+        </form>
+        <div aria-label="Suggested funding topics" className="flex flex-wrap gap-2 mt-3">
+          {suggestions.slice(0, 6).map(topic => <button key={topic} type="button" disabled={running}
+            onClick={() => { setQuery(topic); void search(topic, applicant); }}
+            className="text-xs px-3 py-2 rounded-full border border-gray-300 hover:bg-brand-50 disabled:opacity-50">{topic}</button>)}
+        </div>
+        <p className="text-xs text-gray-500 mt-3">Use a topic, then verify location, award limits, registrations and project requirements in the official announcement. Those conditions are not inferred from your keywords.</p>
       </div>
-    </div>
+      {running && <p role="status" className="text-sm text-gray-600">Checking Grants.gov and retrieving award and eligibility details…</p>}
+      {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <strong>Search could not be completed.</strong> {error} This does not mean there are no opportunities.
+        <Button type="button" variant="secondary" className="mt-2 block" onClick={() => void search(query, applicant)}>Retry search</Button>
+      </div>}
+      {result && <div className="space-y-3" aria-live="polite">
+        <div className="text-sm text-gray-700">
+          <h3 className="font-semibold">{result.opportunities.length} shown of {result.totalFound} federal results</h3>
+          <p>Search: “{result.searchedQuery}” · {APPLICANT_FILTERS[result.applicant].label}</p>
+          <p className="text-xs text-gray-500">Checked {new Date(result.checkedAt).toLocaleString()}. No personal eligibility score has been assigned.</p>
+        </div>
+        {result.warnings.map(warning => <p key={warning} role="status" className="text-sm bg-amber-50 border border-amber-200 rounded-lg p-3">{warning}</p>)}
+        {result.totalFound === 0 && <div className="border rounded-xl p-5 bg-white">
+          <h3 className="font-semibold">No federal matches for this search</h3>
+          <p className="text-sm mt-2">Try a broader topic or “All applicant types.” A zero federal result does not rule out local or private funding.</p>
+          <Link className="inline-block underline mt-2 text-sm" href="/foundations">Explore foundation records</Link>
+        </div>}
+        {result.opportunities.map(item => <article key={item.externalId} className="border border-gray-200 bg-white rounded-xl p-5 space-y-3">
+          <div className="flex flex-wrap gap-2 text-xs">
+            <span className="rounded-full px-2 py-1 bg-brand-50">{item.status === "forecasted" ? "Forecast — not yet an open application" : "Posted on Grants.gov"}</span>
+            {!item.detailsAvailable && <span className="rounded-full px-2 py-1 bg-amber-50">Details need verification</span>}
+          </div>
+          <h4 className="font-semibold text-gray-900">{item.title}</h4>
+          <p className="text-sm text-gray-500">{item.funder} · {item.category}</p>
+          <p className="text-sm text-gray-700 line-clamp-3">{item.description}</p>
+          <dl className="grid gap-3 sm:grid-cols-2 text-sm">
+            <div><dt className="font-medium">Award range</dt><dd>{item.awardMin !== null && item.awardMax !== null ? `${currency(item.awardMin)}–${currency(item.awardMax)}` : item.awardMax !== null ? `Up to ${currency(item.awardMax)}` : item.awardMin !== null ? `From ${currency(item.awardMin)}` : "Not provided — check announcement"}</dd></div>
+            <div><dt className="font-medium">Deadline</dt><dd>{item.deadline ?? "Not provided — check announcement"}</dd></div>
+            <div className="sm:col-span-2"><dt className="font-medium">Applicant categories from source</dt><dd>{item.eligibility.join("; ") || "Not retrieved — verify before applying"}</dd></div>
+          </dl>
+          {opportunityChecks(item).length > 0 && <ul className="space-y-1 text-sm text-amber-900 bg-amber-50 rounded-lg p-3">
+            {opportunityChecks(item).map(check => <li key={check}>{check}</li>)}
+          </ul>}
+          <p className="text-xs text-gray-600">Next: check your applicant category, service area, project fit and registrations against the full announcement.</p>
+          <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-brand-700 underline">Read official opportunity <ExternalLink size={14} /></a>
+          <Link className="block text-sm underline text-brand-700" href={`/opportunities/new?${new URLSearchParams({
+            sourceName: item.funder,
+            sourceUrl: item.sourceUrl,
+            sourceClassification: "Research Lead",
+            sourceIsVerifiedOpportunity: "false",
+            fitReason: `Search lead: ${item.title}. Eligibility has not been confirmed.`,
+            searchTerm: result.searchedQuery,
+            applicationStatus: "ELIGIBILITY_REVIEW",
+            nextAction: "Verify the official announcement, then complete and save this opportunity.",
+          }).toString()}`}>Review and add to your pipeline</Link>
+        </article>)}
+        {result.nextOffset !== null && <Button type="button" variant="secondary" loading={running}
+          onClick={() => void search(result.originalQuery, result.applicant, result.nextOffset!)}>Load more results</Button>}
+      </div>}
+    </section>
   );
 }
