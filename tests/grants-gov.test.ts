@@ -183,3 +183,19 @@ test('education-focused programs rank above incidental education mentions',async
  assert.match(topicRelevance(incidental,'education').reason,/incidental/);
  assert.ok(topicRelevance({title:'AI research',description:'',category:''},'AI').score>0);
 });
+
+test("pagination requests later source results without changing topic or applicant", async () => {
+  const {calls, fetcher} = mockFetch();
+  await retrieveFederalOpportunities("education", ["SCHOOL_K12"], fetcher, 25);
+  assert.equal(calls[0].body.startRecordNum, 25);
+  assert.equal(calls[0].body.keyword, "education");
+  assert.equal(calls[0].body.eligibilities, "05|99");
+  await assert.rejects(retrieveFederalOpportunities("education", [], fetcher, -25), /Invalid search page/);
+  await assert.rejects(retrieveFederalOpportunities("education", [], fetcher, 1), /Invalid search page/);
+});
+test("source counts shrinking between pages produce an empty page, not an upstream failure", async () => {
+  const {fetcher} = mockFetch({search:{hitCount:20,oppHits:[]}});
+  const result = await retrieveFederalOpportunities("education", [], fetcher, 25);
+  assert.equal(result.records.length,0);
+  assert.equal(result.totalFound,20);
+});

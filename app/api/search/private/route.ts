@@ -51,38 +51,48 @@ export async function POST(req: NextRequest) {
       );
     }
   }
-  const results = await Promise.all(
-    sources.map(async (source) => {
+  async function check(source: PrivateSource) {
       try {
         const page = await fetchOfficialPage(source.url);
+        const assessment = assessSourceText(page.text, query);
         return {
-          ...source,
-          ...assessSourceText(page.text, query),
-          title: page.title,
-          url: page.url,
-          checkedAt: page.checkedAt,
-          retrieval: "RETRIEVED",
-          error: null,
+          ...source, ...assessment,
+          status: source.directory ? "DIRECTORY" : assessment.status,
+          statusEvidence: source.directory ? "Funding directory: review individual program pages for current dates and eligibility." : assessment.statusEvidence,
+          title: page.title, url: page.url, checkedAt: page.checkedAt,
+          retrieval: "RETRIEVED", error: null,
+          links: source.directory ? page.links : [],
         };
       } catch (error) {
-        return {
-          ...source,
-          title: source.name,
-          matchedTerms: [],
-          status: "UNAVAILABLE",
-          statusEvidence: "",
-          checkedAt: new Date().toISOString(),
-          retrieval: "FAILED",
-          error:
-            error instanceof ImportValidationError ? `${error.message} Open the source directly; availability is unverified.` : "The source could not be read. Open it directly; this is not evidence that no funding exists.",
-        };
+        return { ...source, title: source.name, matchedTerms: [] as string[], status: "UNAVAILABLE", statusEvidence: "", checkedAt: new Date().toISOString(), retrieval: "FAILED", links: [] as {title:string;url:string}[], error: error instanceof ImportValidationError ? `${error.message} Open the source directly; availability is unverified.` : "The source could not be read. This is not evidence that no funding exists." };
       }
-    }),
+  }
+  const results = await Promise.all(
+    sources.map(check),
   );
+  // Follow a bounded selection of real program links, ranked by the requested topic.
+  // A missing match never becomes a fabricated opportunity or a zero-coverage claim.
+  const seen = new Set(results.map(r => r.url));
+  const candidates = results.flatMap(parent => parent.links.map(link => ({
+    ...link, parent,
+    score: assessSourceText(link.title + " " + new URL(link.url).pathname, query).matchedTerms.length,
+  }))).filter(link => {
+    if (seen.has(link.url)) return false;
+    seen.add(link.url); return true;
+  }).sort((a,b) => b.score - a.score);
+  const selected = candidates.slice(0, 8);
+  const programs = await Promise.all(selected.map(link => check({
+    name: link.title, url: link.url, applicants: [],
+    location: link.parent.location,
+  })));
+  results.push(...programs);
+
   results.sort((a, b) => b.matchedTerms.length - a.matchedTerms.length);
   return NextResponse.json({
-    results,
+    results: results.map(({ links, ...result }) => result),
+    discoveredLinks: candidates.length,
+    checkedPrograms: programs.length,
     coverage:
-      "Live checks of selected funder pages, not a comprehensive web search. Keyword overlap is not confirmed eligibility. Add an official funder URL to search beyond the starter sources.",
+      "Live official funding pages and up to eight discovered program pages per search. Keyword overlap is not confirmed eligibility. Coverage is limited to participating sources and is not a comprehensive web search.",
   });
 }

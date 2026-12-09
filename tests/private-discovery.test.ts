@@ -29,7 +29,8 @@ test("topics support schools and AI without forcing technology relevance", () =>
 });
 test("source selection respects applicant and state without claiming personal eligibility", () => {
   const business = selectPrivateSources("SMALL_BUSINESS", "IN");
-  assert.equal(business.length, 2);
+  assert.ok(business.some(s => s.name.includes("Shophand")));
+  assert.ok(business.some(s => s.name.includes("Indiana state")));
   assert.ok(business.every((s) => !s.name.includes("Rush")));
   assert.ok(
     selectPrivateSources("NONPROFIT_501C3", "IN").some((s) =>
@@ -56,4 +57,11 @@ test("unknown dates stay unknown and upcoming is not open", () => {
 test('open to an applicant group is eligibility, not an application window',()=>{
  assert.equal(assessSourceText('Applications are open to any nonprofit serving the community.','community').status,'VERIFY_OPEN_STATUS');
  assert.equal(assessSourceText('Applications are open! Review the current dates.','grants').status,'SOURCE_SAYS_OPEN');
+});
+
+test("source coverage includes education, health, agriculture and arts without assuming technology", () => {
+  assert.ok(selectPrivateSources("HIGHER_EDUCATION", "OH").some(s => s.name.includes("NEA")));
+  assert.ok(selectPrivateSources("NONPROFIT_501C3", "CA").some(s => s.name.includes("Robert Wood")));
+  assert.ok(selectPrivateSources("INDIVIDUAL", "IN").some(s => s.name.includes("Arts")));
+  assert.ok(!selectPrivateSources("SMALL_BUSINESS", "OH").some(s => s.state === "IN"));
 });

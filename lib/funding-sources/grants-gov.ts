@@ -191,7 +191,9 @@ export async function retrieveFederalOpportunities(
   query: string,
   orgTypes: string[] = [],
   fetcher: typeof fetch = fetch,
+  offset = 0,
 ) {
+  if (!Number.isSafeInteger(offset) || offset < 0 || offset % PAGE_SIZE !== 0) throw new Error("Invalid search page.");
   // Empty queries remain supported for the existing scheduled broad discovery sweep.
   const codes = [...new Set(orgTypes.flatMap((t) => APPLICANT_CODES[t] ?? []))];
   if (codes.length) codes.push("99");
@@ -200,7 +202,7 @@ export async function retrieveFederalOpportunities(
     {
       keyword: query.trim(),
       rows: PAGE_SIZE,
-      startRecordNum: 0,
+      startRecordNum: offset,
       oppStatuses: "posted",
       eligibilities: codes.join("|"),
     },
@@ -210,7 +212,7 @@ export async function retrieveFederalOpportunities(
     !Number.isInteger(data.hitCount) ||
     Number(data.hitCount) < 0 ||
     !Array.isArray(data.oppHits) ||
-    (Number(data.hitCount) > 0 && !data.oppHits.length) ||
+    (Number(data.hitCount) > offset && !data.oppHits.length) ||
     data.oppHits.length > PAGE_SIZE
   )
     throw new Error("Grants.gov returned incomplete search data.");

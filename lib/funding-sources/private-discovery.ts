@@ -4,6 +4,7 @@ export type PrivateSource = {
   applicants: string[];
   location: string;
   state?: string;
+  directory?: boolean;
 };
 // Source entry points, not a database of asserted open grants. Each is fetched live.
 export const PRIVATE_SOURCES: PrivateSource[] = [
@@ -37,9 +38,52 @@ export const PRIVATE_SOURCES: PrivateSource[] = [
     location: "Rush County, Indiana; programs differ by applicant",
     state: "IN",
   },
+  {
+    name: "NEA Foundation educator grants",
+    url: "https://www.neafoundation.org/educator-grants-and-fellowships/",
+    applicants: ["SCHOOL_K12", "HIGHER_EDUCATION", "INDIVIDUAL"],
+    location: "US educators; NEA membership and program-specific requirements may apply",
+    directory: true,
+  },
+  {
+    name: "Robert Wood Johnson Foundation funding",
+    url: "https://www.rwjf.org/en/grants/active-funding-opportunities.html",
+    applicants: [],
+    location: "Health equity programs; applicant and geography requirements vary by opportunity",
+    directory: true,
+  },
+  {
+    name: "Indiana state grant opportunities",
+    url: "https://www.in.gov/sba/grants/state-agency-grant-opportunities/",
+    applicants: [], state: "IN", directory: true,
+    location: "Indiana; check each state agency solicitation",
+  },
+  {
+    name: "Indiana agriculture funding",
+    url: "https://www.in.gov/isda/grants-and-funding-opportunities/",
+    applicants: [], state: "IN", directory: true,
+    location: "Indiana agriculture and food systems; eligibility varies by program",
+  },
+  {
+    name: "Indiana energy funding",
+    url: "https://www.in.gov/oed/grants-and-funding-opportunities/index",
+    applicants: [], state: "IN", directory: true,
+    location: "Indiana energy programs; eligibility varies by solicitation",
+  },
+  {
+    name: "Indiana Arts Commission",
+    url: "https://www.in.gov/arts/index",
+    applicants: [], state: "IN", directory: true,
+    location: "Indiana arts programs; individual and organization requirements vary",
+  },
+
 ];
 const synonyms: Record<string, string[]> = {
   ai: ["artificial intelligence", "automation"],
+  education: ["education", "educator", "school", "student", "learning"],
+  arts: ["arts", "artist", "artistic", "cultural"],
+  health: ["health", "medical", "wellness"],
+  agriculture: ["agriculture", "agricultural", "farm", "food"],
   school: ["school", "education", "teacher", "student"],
   schools: ["school", "education", "teacher", "student"],
   nonprofit: ["nonprofit", "non-profit", "501(c)(3)"],
@@ -107,7 +151,7 @@ export function assessSourceText(text: string, query: string) {
 export function selectPrivateSources(applicant: string, state: string) {
   return PRIVATE_SOURCES.filter(
     (s) =>
-      (!applicant || s.applicants.includes(applicant)) &&
+      (!applicant || !s.applicants.length || s.applicants.includes(applicant)) &&
       (!s.state || s.state === state.toUpperCase()),
   );
 }

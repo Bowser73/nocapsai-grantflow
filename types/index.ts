@@ -54,6 +54,7 @@ export interface AgentOutput<T = unknown> {
 }
 
 export interface SearchAgentInput extends AgentInput {
+  offset?: number;
   query: string;
   filters?: GrantSearchFilters;
 }

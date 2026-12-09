@@ -25,7 +25,7 @@ import { OfficialUrlImporter } from "@/components/opportunities/official-url-imp
 export const metadata = { title: "Grant Search" };
 
 export default async function SearchPage(props: {
-  searchParams: Promise<{ q?: string; live?: string; ids?: string }>;
+  searchParams: Promise<{ q?: string; live?: string; ids?: string; applicant?: string; offset?: string; total?: string }>;
 }) {
   const searchParams = await props.searchParams;
   const session = await auth();
@@ -115,7 +115,7 @@ export default async function SearchPage(props: {
     <div>
       <Topbar title="Grant Search" userName={session.user.name ?? undefined} />
       <div className="p-6 max-w-5xl mx-auto space-y-5">
-        <GrantSearchBox initialQuery={query} />
+        <GrantSearchBox key={`${query}:${searchParams.applicant}:${searchParams.offset}`} initialQuery={query} initialApplicant={searchParams.applicant ?? organization?.orgType ?? ""} live={showedLive} offset={Math.max(0, Number(searchParams.offset) || 0)} total={Math.max(0, Number(searchParams.total) || 0)} />
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div className="rounded-lg border border-green-200 bg-green-50 px-3 py-3">
@@ -165,7 +165,7 @@ export default async function SearchPage(props: {
             <Zap size={15} className="shrink-0 text-amber-500" />
             <span>
               Showing records returned by your <strong>Grants.gov</strong>{" "}
-              search (up to 25 per search). These are keyword results, not
+              search (25 per page; use Next results for more). These are keyword results, not
               confirmed eligibility or personalized recommendations.
             </span>
           </div>

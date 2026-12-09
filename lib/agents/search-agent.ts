@@ -39,6 +39,8 @@ export async function runSearchAgent(
     const { records, totalFound } = await retrieveFederalOpportunities(
       input.query,
       input.filters?.orgTypes,
+      fetch,
+      input.offset ?? 0,
     );
     const results: GrantOpportunityResult[] = [];
     for (const record of records) {

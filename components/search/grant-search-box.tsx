@@ -26,12 +26,20 @@ const APPLICANTS = [
 
 export function GrantSearchBox({
   initialQuery = "",
+  initialApplicant = "",
+  offset = 0,
+  total = 0,
+  live = false,
 }: {
   initialQuery?: string;
+  initialApplicant?: string;
+  offset?: number;
+  total?: number;
+  live?: boolean;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState(initialQuery);
-  const [applicant, setApplicant] = useState("");
+  const [applicant, setApplicant] = useState(initialApplicant);
   const [isLiveSearching, setIsLiveSearching] = useState(false);
   const [liveError, setLiveError] = useState<string | null>(null);
 
@@ -40,7 +48,7 @@ export function GrantSearchBox({
     router.push(`/search?q=${encodeURIComponent(q.trim())}`);
   }
 
-  async function handleLiveSearch() {
+  async function handleLiveSearch(nextOffset = 0) {
     const q = query.trim();
     if (!q) return;
     setIsLiveSearching(true);
@@ -51,6 +59,7 @@ export function GrantSearchBox({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query: q,
+          offset: nextOffset,
           orgTypes: applicant ? [applicant] : [],
         }),
       });
@@ -66,7 +75,7 @@ export function GrantSearchBox({
         .join(",");
       // Display the returned source records, rather than silently re-filtering them in the saved library.
       router.push(
-        `/search?q=${encodeURIComponent(q)}&live=1&ids=${encodeURIComponent(ids)}`,
+        `/search?q=${encodeURIComponent(q)}&live=1&ids=${encodeURIComponent(ids)}&applicant=${encodeURIComponent(applicant)}&offset=${nextOffset}&total=${result.totalFound}`,
       );
       router.refresh();
     } catch (err) {
@@ -88,6 +97,13 @@ export function GrantSearchBox({
         review or import.
       </p>
 
+      {live && query === initialQuery && applicant === initialApplicant && (
+        <div className="flex flex-wrap items-center gap-3 mb-4" aria-live="polite">
+          <span className="text-sm">Federal source results {total ? offset + 1 : 0}–{Math.min(offset + 25, total)} of {total}</span>
+          <Button disabled={isLiveSearching || offset === 0} onClick={() => handleLiveSearch(Math.max(0, offset - 25))}>Previous results</Button>
+          <Button disabled={isLiveSearching || offset + 25 >= total} onClick={() => handleLiveSearch(offset + 25)}>Next results</Button>
+        </div>
+      )}
       <label className="block text-xs text-gray-600 mb-3">
         Applicant type for federal search
         <select
@@ -121,7 +137,7 @@ export function GrantSearchBox({
           Search
         </Button>
         <Button
-          onClick={handleLiveSearch}
+          onClick={() => handleLiveSearch()}
           disabled={isLiveSearching || !query.trim()}
           variant="secondary"
           icon={

@@ -14,6 +14,7 @@ type Result = {
   error: string | null;
 };
 const labels: Record<string, string> = {
+  DIRECTORY: "Funding directory — individual programs checked below",
   CLOSED_OR_WATCHLIST: "Closed / watchlist",
   UPCOMING: "Upcoming",
   SOURCE_SAYS_OPEN: "Source says applications are open — verify dates",
@@ -26,6 +27,7 @@ export function PrivateFundingSearch({ initialApplicant = "", initialState = "" 
   const [state, setState] = useState(initialState);
   const [sourceUrl, setSourceUrl] = useState("");
   const [results, setResults] = useState<Result[] | null>(null);
+  const [discovery, setDiscovery] = useState({discoveredLinks:0, checkedPrograms:0});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function search() {
@@ -41,6 +43,7 @@ export function PrivateFundingSearch({ initialApplicant = "", initialState = "" 
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Search failed");
       setResults(data.results);
+      setDiscovery({discoveredLinks:data.discoveredLinks ?? 0, checkedPrograms:data.checkedPrograms ?? 0});
     } catch (e) {
       setError(e instanceof Error ? e.message : "Search failed");
     } finally {
@@ -50,11 +53,11 @@ export function PrivateFundingSearch({ initialApplicant = "", initialState = "" 
   return (
     <section className="bg-white rounded-xl border p-5 space-y-3">
       <h2 className="font-semibold">
-        Local and private funding — live source checks
+        Local, state and private funding
       </h2>
       <p className="text-sm text-gray-600">
-        Search selected funder pages for your topic. Add a funder’s official
-        program URL to check sources beyond the starter list. These are research
+        Search official funding pages and discover linked programs for your topic. Add a funder’s official
+        program URL to check additional sources. These are research
         leads, not confirmed eligibility.
       </p>
       <label className="block text-sm">
@@ -120,11 +123,12 @@ export function PrivateFundingSearch({ initialApplicant = "", initialState = "" 
       {results && (
         <div aria-live="polite" className="space-y-3">
           <p className="text-sm">
-            {results.length} sources checked ·{" "}
+            {results.filter(r => r.retrieval === "RETRIEVED").length} pages retrieved · {results.filter(r => r.retrieval === "FAILED").length} unavailable ·{" "}
             {results.filter((r) => r.matchedTerms.length > 0).length} with topic
             mentions. Coverage is limited to the sources shown, not all grants
             in your area.
           </p>
+          <p className="text-sm">{discovery.checkedPrograms} program pages checked from {discovery.discoveredLinks} discovered links. Applicant and location choices guide discovery; they do not establish eligibility.</p>
           {!results.length && (
             <p>
               No starter source covers this combination yet. Add an official

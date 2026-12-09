@@ -264,11 +264,12 @@ const MAX_REDIRECTS = 5;
 
 async function fetchWithSafeRedirects(startUrl: URL): Promise<Response> {
   let currentUrl = startUrl;
+  const signal = AbortSignal.timeout(12_000);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     await assertPublicOfficialUrl(currentUrl);
     const response = await fetch(currentUrl.toString(), {
       redirect: "manual",
-      signal: AbortSignal.timeout(12_000),
+      signal,
       headers: {
         Accept: "text/html,application/xhtml+xml",
         "User-Agent": "GrantFlowAI-OfficialSourceImporter/1.0",
@@ -343,5 +344,25 @@ export async function fetchOfficialPage(urlText: string) {
 export function parseOfficialPage(html: string, url: string) {
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? html;
   const content = main.replace(/<(nav|header|footer)\b[^>]*>[\s\S]*?<\/\1>/gi,' ');
-  return { title: stripHtml(pageTitle(html)), text: stripHtml(content), url, checkedAt: new Date().toISOString() };
+  return { title: stripHtml(pageTitle(html)), text: stripHtml(content), links: extractFundingLinks(content, url), url, checkedAt: new Date().toISOString() };
+}
+
+/** Same-host links from source HTML only; no guessed URLs or external crawling. */
+export function extractFundingLinks(html: string, base: string) {
+  const origin = new URL(base);
+  const links = new Map<string, {title: string; url: string}>();
+  const visible = html.replace(/<(script|style|nav|header|footer)\b[^>]*>[\s\S]*?<\/\1>/gi, " ");
+  for (const match of visible.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    try {
+      const url = normalizeOfficialUrl(new URL(decodeHtmlEntities(match[1]), origin).href);
+      url.hash = "";
+      const title = stripHtml(match[2]).trim();
+      if (url.hostname !== origin.hostname || url.href === origin.href || !title || title.length > 220) continue;
+      if (/\.(pdf|docx?|xlsx?|zip)$/i.test(url.pathname)) continue;
+      if (/\b(donate|login|log in|privacy|contact|newsletter|grantee stories)\b/i.test(title)) continue;
+      if (!/grant|funding|fellowship|scholarship|solicitation|opportunit/i.test(title + " " + url.pathname)) continue;
+      links.set(url.href, {title, url: url.href});
+    } catch { /* invalid/non-public links are not candidates */ }
+  }
+  return [...links.values()].slice(0, 40);
 }
