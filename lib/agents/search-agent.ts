@@ -112,7 +112,7 @@ function buildSourceUrl(id: string): string {
 }
 
 function safeDesc(text: string | undefined): string {
-  if (!text) return "See grant listing for details.";
+  if (!text) return "";
   return text.slice(0, 2000);
 }
 
@@ -293,10 +293,10 @@ export async function runSearchAgent(
 
       const mapped = {
         title: hit.title,
-        funder: hit.agencyName ?? "Federal Agency",
+        funder: hit.agencyName || (hit.agencyCode ? `Federal agency (${hit.agencyCode})` : ""),
         description: safeDesc(hit.synopsis),
         category,
-        focusAreas: hit.fundingCategories ?? [],
+        focusAreas: (hit.fundingCategories ?? []).map((c) => CATEGORY_MAP[c] ?? c),
         sourceUrl,
         dataQuality: "VERIFIED" as const,
         verificationStatus: "OFFICIAL_SOURCE_RETRIEVED" as const,
@@ -325,13 +325,15 @@ export async function runSearchAgent(
           isActive: mapped.isActive,
           lastVerified: mapped.lastVerified,
           verificationStatus: mapped.verificationStatus,
+          focusAreas: mapped.focusAreas,
+          eligibility: mapped.eligibility,
         },
       });
 
       results.push({
         id: hit.id,  // Use Grants.gov ID for dedup display
         title: hit.title,
-        funder: hit.agencyName ?? "Federal Agency",
+        funder: hit.agencyName || (hit.agencyCode ? `Federal agency (${hit.agencyCode})` : ""),
         description: safeDesc(hit.synopsis),
         category,
         awardMin: hit.awardFloor,
