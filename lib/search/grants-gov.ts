@@ -80,7 +80,7 @@ export function mapOpportunity(hit: Json, detail?: Json): LiveOpportunity {
   const synopsis = detail && (record(detail.synopsis) ? detail.synopsis : record(detail.forecast) ? detail.forecast : undefined);
   return {
     externalId: String(hit.id), title: text(hit.title),
-    funder: text(hit.agencyName) || "Federal agency — verify at source",
+    funder: text(synopsis?.agencyName) || (record(detail?.agencyDetails) ? text(detail.agencyDetails.agencyName) : "") || text(hit.agencyName) || "Federal agency — verify at source",
     description: plainText(synopsis?.synopsisDesc) || "Description unavailable. Read the official announcement before deciding whether to apply.",
     sourceUrl: `https://www.grants.gov/search-results-detail/${String(hit.id)}`,
     status: hit.oppStatus as LiveOpportunity["status"],

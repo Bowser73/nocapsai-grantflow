@@ -24,7 +24,7 @@ global.fetch = async (url, options) => {
   calls.push({ url, body, signal: options.signal });
   return respond(body);
 };
-const item = (id) => ({ externalId: id, title: `Source result ${id}`, funder: 'Test agency', description: 'Source description: suicide prevention and artificial intelligence', sourceUrl: `https://www.grants.gov/search-results-detail/${id}`, status: 'posted', deadline: null, awardMin: null, awardMax: null, eligibility: [], category: 'Federal funding', detailsAvailable: false });
+const item = (id) => ({ externalId: id, title: `Source result ${id} — suicide prevention and artificial intelligence`, funder: 'Test agency', description: 'Source description: suicide prevention and artificial intelligence', sourceUrl: `https://www.grants.gov/search-results-detail/${id}`, status: 'posted', deadline: null, awardMin: null, awardMax: null, eligibility: [], category: 'Federal funding', detailsAvailable: true });
 const result = (q, items = [item('123')], nextOffset = null) => ({ opportunities: items, totalFound: items.length, originalQuery: q.query, searchedQuery: q.query, applicant: q.applicant, checkedAt: '2026-12-09T12:00:00Z', nextOffset, warnings: [] });
 const ok = (body) => new Response(JSON.stringify(body));
 const button = text => Array.from(container.querySelectorAll('button')).find(x => x.textContent.trim() === text);
@@ -106,7 +106,7 @@ async function main() {
   assert.ok(container.textContent.includes('Artificial intelligence innovation'));
   assert.equal(container.textContent.includes('Clinical vision research'), false);
   assert.equal(container.textContent.includes('Youth sports'), false);
-  assert.ok(container.textContent.includes('1 loaded results have a topic connection'));
+  assert.ok(container.textContent.includes('1 loaded results have a direct title-topic connection'));
   await act(async () => container.querySelector('input[type=checkbox]').click());
   assert.ok(container.textContent.includes('Clinical vision research'));
   assert.ok(container.textContent.includes('Specialized medical research'));

@@ -15,10 +15,12 @@ const detail = (id = 12345) => ({ id, synopsis: { synopsisDesc: "<p>Real source 
 
 test("NoCapsAI profile separates technology leads from unrelated clinical awards", () => {
   const org = { name: "NoCapsAI", orgType: "SMALL_BUSINESS", missionStatement: "AI readiness and workflow automation", programsServices: "Website and software development for rural Indiana organizations" };
-  const base = mapOpportunity(hit);
+  const base = { ...mapOpportunity(hit), detailsAvailable: true };
   assert.equal(profileRelevance({ ...base, title: "Clinical vision research", description: "Uses artificial intelligence and technology" }, org).rank, 0);
   assert.equal(profileRelevance({ ...base, title: "Artificial intelligence commercialization", description: "Small business research" }, org).rank, 2);
   assert.equal(profileRelevance({ ...base, title: "Community sports", description: "Youth recreation" }, org).rank, 0);
+  assert.equal(profileRelevance({ ...base, title: "Chemical Process Systems", category: "Science and Technology and other Research and Development", description: "Uses artificial intelligence" }, org).rank, 0);
+  assert.equal(profileRelevance({ ...base, title: "AI business innovation", description: "Small business technology services" }, org).rank, 2);
   assert.deepEqual(scoutTopics(org), ["artificial intelligence", "technology"]);
 });
 

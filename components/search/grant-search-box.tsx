@@ -71,7 +71,7 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
 
   const assessed = (result?.opportunities ?? []).map(item => ({ item, relevance: profile ? profileRelevance(item, profile) : null }))
     .sort((a, b) => (b.relevance?.rank ?? 0) - (a.relevance?.rank ?? 0));
-  const relevant = assessed.filter(row => !row.relevance || row.relevance.rank > 0);
+  const relevant = assessed.filter(row => !row.relevance || row.relevance.rank >= 2);
   const displayed = showOtherResults ? assessed : relevant;
 
   return (
@@ -131,9 +131,9 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
           <Link className="inline-block underline mt-2 text-sm" href="/foundations">Explore foundation records</Link>
         </div>}
         {profile && <div className="rounded-lg border p-3 text-sm space-y-2">
-          <p>{relevant.length} loaded results have a topic connection to your profile. These are leads, not confirmed eligibility matches.</p>
-          {relevant.length === 0 && result.totalFound > 0 && <p>No profile-related leads in the loaded results. Try another profile topic or load more; unrelated grants are not recommendations for your organization.</p>}
-          <label className="flex gap-2 items-center"><input type="checkbox" checked={showOtherResults} onChange={event => setShowOtherResults(event.target.checked)} />Show other keyword results too ({assessed.length - relevant.length})</label>
+          <p>{relevant.length} loaded results have a direct title-topic connection to your profile. These are leads, not confirmed eligibility matches.</p>
+          {relevant.length === 0 && result.totalFound > 0 && <p>No strong profile-topic leads in the loaded results. Try another profile topic or load more; unrelated grants are not recommendations for your organization.</p>}
+          <label className="flex gap-2 items-center"><input type="checkbox" checked={showOtherResults} onChange={event => setShowOtherResults(event.target.checked)} />Show broad or unverified keyword results ({assessed.length - relevant.length})</label>
         </div>}
         {displayed.map(({item, relevance}) => <article key={item.externalId} className="border border-gray-200 bg-white rounded-xl p-5 space-y-3">
           <div className="flex flex-wrap gap-2 text-xs">
