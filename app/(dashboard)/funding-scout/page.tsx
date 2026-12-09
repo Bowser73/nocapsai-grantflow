@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import prisma from "@/lib/db/prisma";
 import { isDatabaseConnectionError } from "@/lib/db/errors";
 import { Topbar } from "@/components/ui/topbar";
+import { PrivateFundingSearch } from "@/components/search/private-funding-search";
 import { FundingScoutView } from "@/components/funding-scout/funding-scout-view";
 import type { OrgProfileSnapshot } from "@/lib/funding-scout";
 import { AlertTriangle, Radar } from "lucide-react";
@@ -102,7 +103,10 @@ export default async function FundingScoutPage() {
       <Topbar title="Funding Scout" userName={session.user.name ?? undefined} />
 
       {org ? (
-        <FundingScoutView org={org} />
+        <>
+          <div className="p-6"><PrivateFundingSearch initialApplicant={org.orgType ?? ""} initialState={org.state ?? ""} /></div>
+          <FundingScoutView org={org} />
+        </>
       ) : (
         /* ── No org profile yet ─────────────────────────────────────────── */
         <div className="p-6 max-w-2xl mx-auto">

@@ -174,3 +174,12 @@ test("scheduled broad discovery remains supported without adding a made-up topic
   await retrieveFederalOpportunities("", [], fetcher);
   assert.equal(calls[0].body.keyword, "");
 });
+
+test('education-focused programs rank above incidental education mentions',async()=>{
+ const {topicRelevance}=await import('../lib/search/relevance');
+ const direct={title:'Community education grants',category:'Education',description:'Support schools and educational programs.'};
+ const incidental={title:'Cognitive neuroscience',category:'Science and Technology',description:'Research neural mechanisms. '.repeat(60)+'Broader impacts include education.'};
+ assert.ok(topicRelevance(direct,'education').score>topicRelevance(incidental,'education').score);
+ assert.match(topicRelevance(incidental,'education').reason,/incidental/);
+ assert.ok(topicRelevance({title:'AI research',description:'',category:''},'AI').score>0);
+});

@@ -315,3 +315,29 @@ export function normalizeDuplicateKey(value: string | null | undefined): string 
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 }
+
+/** Read-only source evidence for discovery; no AI calls and no database writes. */
+export async function fetchOfficialPage(urlText: string) {
+  const url = normalizeOfficialUrl(urlText);
+  const response = await fetchWithSafeRedirects(url);
+  if (!response.ok) throw new ImportValidationError(`Source returned HTTP ${response.status}.`);
+  const type = response.headers.get('content-type') ?? '';
+  if (!type.includes('text/html') && !type.includes('application/xhtml')) throw new ImportValidationError('Source is not an HTML page.');
+  const reader = response.body?.getReader();
+  if (!reader) throw new ImportValidationError('Source returned no content.');
+  const decoder = new TextDecoder();
+  let html = '', bytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bytes += value.byteLength;
+      if (bytes > MAX_HTML_BYTES) throw new ImportValidationError('Source page exceeds the size limit.');
+      html += decoder.decode(value, {stream:true});
+    }
+    html += decoder.decode();
+  } finally { await reader.cancel(); }
+  const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? html;
+  const content = main.replace(/<(nav|header|footer)\b[^>]*>[\s\S]*?<\/\1>/gi,' ');
+  return { title: pageTitle(html), text: stripHtml(content), url: response.url || url.toString(), checkedAt: new Date().toISOString() };
+}

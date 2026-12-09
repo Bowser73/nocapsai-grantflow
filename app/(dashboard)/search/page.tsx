@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { GrantSearchBox } from "@/components/search/grant-search-box";
+import { topicRelevance } from "@/lib/search/relevance";
+import { PrivateFundingSearch } from "@/components/search/private-funding-search";
 import { OfficialUrlImporter } from "@/components/opportunities/official-url-importer";
 
 export const metadata = { title: "Grant Search" };
@@ -29,6 +31,9 @@ export default async function SearchPage(props: {
   const session = await auth();
   if (!session?.user) redirect("/auth/login");
 
+  const organization = session.user.organizationId ? await prisma.organization.findUnique({
+    where: { id: session.user.organizationId }, select: { orgType: true, state: true },
+  }) : null;
   const query = searchParams.q ?? "";
   const showedLive = searchParams.live === "1";
   const liveIds = (searchParams.ids ?? "")
@@ -91,8 +96,11 @@ export default async function SearchPage(props: {
       dataQuality: true,
       sourceUrl: true,
       verificationStatus: true,
+      eligibility: true,
     },
   });
+
+  grants.sort((a, b) => topicRelevance(b, query).score - topicRelevance(a, query).score);
 
   const verificationLabels: Record<string, string> = {
     UNVERIFIED: "Unverified",
@@ -148,6 +156,7 @@ export default async function SearchPage(props: {
           </div>
         </div>
 
+        <PrivateFundingSearch initialApplicant={organization?.orgType} initialState={organization?.state ?? ""} />
         <OfficialUrlImporter />
 
         {/* Live search confirmation banner */}
@@ -215,9 +224,11 @@ export default async function SearchPage(props: {
                       {grant.title}
                     </h3>
                     <p className="text-xs text-gray-500 mb-2">{grant.funder}</p>
+                    <p className="text-xs text-brand-700 mb-1">{topicRelevance(grant, query).reason}</p>
                     <p className="text-sm text-gray-600 line-clamp-2">
                       {grant.description}
                     </p>
+                    {grant.eligibility && <p className="text-xs text-gray-600 mt-2">Applicants: {grant.eligibility}</p>}
                   </div>
 
                   <div className="shrink-0 text-right space-y-1">
