@@ -38,6 +38,11 @@ test("Preview authentication cannot inherit production URL overrides", () => {
   assert.equal(localLoginDestination("/search?q=technology"), "/search?q=technology");
 });
 
+test("Funder uses agency record rather than synopsis contact name", () => {
+  const mapped = mapOpportunity(hit, { ...detail(), agencyDetails: { agencyName: "Office of Science" }, synopsis: { ...detail().synopsis, agencyName: "Example grants specialist" } });
+  assert.equal(mapped.funder, "Office of Science");
+});
+
 // Demonstrate the original bug against a relevant record, then exercise the actual new Prisma predicate.
 test("Suggested sentence finds relevant saved record across fields", () => {
   const q = "Find opioid awareness grants in Indiana";
