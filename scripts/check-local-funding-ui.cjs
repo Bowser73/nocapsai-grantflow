@@ -13,19 +13,19 @@ const root=createRoot(document.getElementById('root'));const el=document.getElem
 global.fetch=async()=>{requests++;return response()};
 const click=async text=>{const b=[...el.querySelectorAll('button')].find(e=>e.textContent===text);assert.ok(b,text);await act(async()=>b.click())};
 const select=async(label,value)=>{const e=el.querySelector(`select[aria-label="${label}"]`);await act(async()=>{e.value=value;e.dispatchEvent(new window.Event('change',{bubbles:true}))})};
-const render=async(name='NoCapsAI')=>act(async()=>root.render(React.createElement(FundingDiscovery,{organizationKey:name,state:'IN'})));
+const render=async(name='Example business')=>act(async()=>root.render(React.createElement(FundingDiscovery,{organizationKey:name,state:'IN'})));
 async function main(){
- const fixture=await discoverPrograms({name:'NoCapsAI',orgType:'SMALL_BUSINESS',state:'IN',city:'Rushville',missionStatement:'AI software services'},[{id:'already-owned',status:'SUBMITTED',title:'Shophand Small Business Boost Grant',sourceUrl:'https://www.shophand.com/small-business-boost-grant'}],new Date('2026-12-09T12:00:00Z'),async u=>new Response(PROGRAMS.find(p=>p.sourceUrl===u).evidence.join(' '),{headers:{'content-type':'text/html'}}));
+ const fixture=await discoverPrograms({name:'Example business',orgType:'SMALL_BUSINESS',state:'IN',city:'Rushville',missionStatement:'AI software services'},[{id:'already-owned',status:'SUBMITTED',title:'Shophand Small Business Boost Grant',sourceUrl:'https://www.shophand.com/small-business-boost-grant'}],new Date('2026-12-09T12:00:00Z'),async u=>new Response(PROGRAMS.find(p=>p.sourceUrl===u).evidence.join(' '),{headers:{'content-type':'text/html'}}));
  response=()=>new Response(JSON.stringify(fixture));await render();
- assert.equal(el.querySelectorAll('article').length,7);assert.equal(requests,1);
+ assert.equal(el.querySelectorAll('article').length,PROGRAMS.length);assert.equal(requests,1);
  const shop=el.querySelector('article[aria-label="Shophand Small Business Boost Grant"]');
  assert.ok(shop.textContent.includes('Already in your applications'));
  assert.ok(shop.querySelector('a[href="/grants/already-owned"]'));
  assert.equal(shop.textContent.includes('Review for your pipeline'),false);
  assert.ok(el.textContent.includes('Closed / upcoming'));
  console.log('PASS Initial real-program list distinguishes existing applications and closed rounds');
- await select('Funding type','grants');assert.equal(el.querySelectorAll('article').length,4);
- await act(async()=>el.querySelector('input[type=checkbox]').click());assert.equal(el.querySelectorAll('article').length,3);
+ await select('Funding type','grants');assert.equal(el.querySelectorAll('article').length,6);
+ await act(async()=>el.querySelector('input[type=checkbox]').click());assert.equal(el.querySelectorAll('article').length,4);
  assert.equal(el.textContent.includes('Verizon Small Business Digital Ready'),false);
  await act(async()=>el.querySelector('input[type=checkbox]').click());await select('Funding type','all');await select('Funding coverage','local');
  assert.equal(el.querySelectorAll('article').length,3);
@@ -37,10 +37,10 @@ async function main(){
  const input=el.querySelector('input[type=search]');await act(async()=>{Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set.call(input,'zzzznothing');input.dispatchEvent(new window.Event('input',{bubbles:true}))});
  await act(async()=>el.querySelector('form').dispatchEvent(new window.Event('submit',{bubbles:true,cancelable:true})));
  assert.equal(el.querySelectorAll('article').length,0);assert.ok(el.textContent.includes('not proof no funding exists'));
- await click('Reset funding filters');assert.equal(el.querySelectorAll('article').length,7);
+ await click('Reset funding filters');assert.equal(el.querySelectorAll('article').length,PROGRAMS.length);
  console.log('PASS Manual queries and clear zero-result recovery preserve all program access');
  response=()=>new Response(JSON.stringify({error:'Source check failed'}),{status:503});await click('Recheck official sources');
- assert.ok(el.querySelector('[role=alert]'));assert.equal(el.querySelectorAll('article').length,7);
+ assert.ok(el.querySelector('[role=alert]'));assert.equal(el.querySelectorAll('article').length,PROGRAMS.length);
  await render('Another organization');assert.equal(el.querySelectorAll('article').length,0,'No old organization applications leak across organization change');
  console.log('PASS Recheck failure retains labeled previous results and organization change clears them');
  await act(async()=>root.unmount());dom.window.close();

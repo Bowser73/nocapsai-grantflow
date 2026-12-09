@@ -1,3 +1,4 @@
+import { queryRelevance } from "@/lib/search/query-relevance";
 import { isolatePreviewAuth, localLoginDestination } from "@/lib/preview-auth";
 import assert from "node:assert/strict";
 import { searchTerms, librarySearchWhere, applicantFilterForOrg, isApplicantFilter } from "@/lib/search/query";
@@ -13,8 +14,8 @@ const envelope = (data: unknown) => ({ errorcode: 0, data });
 const response = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 const detail = (id = 12345) => ({ id, synopsis: { synopsisDesc: "<p>Real source description</p>", awardFloor: "0", awardCeiling: "50000", applicantTypes: [{ id: "12", description: "Nonprofits with 501(c)(3) status" }], fundingActivityCategories: [{ description: "Community Development" }] } });
 
-test("NoCapsAI profile separates technology leads from unrelated clinical awards", () => {
-  const org = { name: "NoCapsAI", orgType: "SMALL_BUSINESS", missionStatement: "AI readiness and workflow automation", programsServices: "Website and software development for rural Indiana organizations" };
+test("Example business profile separates technology leads from unrelated clinical awards", () => {
+  const org = { name: "Example business", orgType: "SMALL_BUSINESS", missionStatement: "AI readiness and workflow automation", programsServices: "Website and software development for rural Indiana organizations" };
   const base = { ...mapOpportunity(hit), detailsAvailable: true };
   assert.equal(profileRelevance({ ...base, title: "Clinical vision research", description: "Uses artificial intelligence and technology" }, org).rank, 0);
   assert.equal(profileRelevance({ ...base, title: "Artificial intelligence commercialization", description: "Small business research" }, org).rank, 2);
@@ -22,6 +23,15 @@ test("NoCapsAI profile separates technology leads from unrelated clinical awards
   assert.equal(profileRelevance({ ...base, title: "Chemical Process Systems", category: "Science and Technology and other Research and Development", description: "Uses artificial intelligence" }, org).rank, 0);
   assert.equal(profileRelevance({ ...base, title: "AI business innovation", description: "Small business technology services" }, org).rank, 2);
   assert.deepEqual(scoutTopics(org), ["artificial intelligence", "technology"]);
+});
+
+test("Search connection is separate from profile capacity and preserves unknown results", () => {
+ const item = {...mapOpportunity(hit),title:"Energy technologies research",description:"Energy systems",detailsAvailable:true};
+ assert.equal(queryRelevance(item,"technology").rank,3);
+ assert.equal(profileRelevance({...item,category:"Research and Development"},{name:"Business",orgType:"SMALL_BUSINESS",missionStatement:"technology services"}).rank,0);
+ assert.equal(queryRelevance({...item,title:"Classroom education"},"education").rank,3);
+ assert.equal(queryRelevance({...item,title:"Other program",description:"Technology is mentioned"},"technology").rank,1);
+ assert.equal(queryRelevance(item,"nutrition").rank,0);
 });
 
 test("Preview authentication cannot inherit production URL overrides", () => {

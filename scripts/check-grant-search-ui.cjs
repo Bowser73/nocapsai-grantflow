@@ -14,13 +14,16 @@ const React = require('react');
 const { act } = React;
 const { createRoot } = require('react-dom/client');
 const { GrantSearchBox } = require('../components/search/grant-search-box.tsx');
+const { discoverPrograms } = require('../lib/funding-discovery/discover.ts');
+const { PROGRAMS } = require('../lib/funding-discovery/catalog.ts');
+let localFixture = {organization:'Test org',results:[],coverage:PROGRAMS.length,reviewedOn:'2026-12-09',checkedAt:'2026-12-09T12:00:00Z'};
 const { FundingScoutView } = require('../components/funding-scout/funding-scout-view.tsx');
 const container = document.getElementById('root');
 const root = createRoot(container);
 let calls = [];
 let respond;
 global.fetch = async (url, options) => {
-  if (url === "/api/funding/discover") return new Response(JSON.stringify({organization:"Test org",results:[],coverage:7,reviewedOn:"2026-12-09",checkedAt:"2026-12-09T12:00:00Z"}));
+  if (url === "/api/funding/discover") return new Response(JSON.stringify(localFixture));
   const body = JSON.parse(options.body);
   calls.push({ url, body, signal: options.signal });
   return respond(body);
@@ -102,12 +105,12 @@ async function main() {
     { ...item('201'), title: 'Artificial intelligence innovation' },
     { ...item('202'), title: 'Youth sports', description: 'Recreation only' },
   ]));
-  await render(GrantSearchBox, { initialQuery: 'technology', profile: { name: 'NoCapsAI', orgType: 'SMALL_BUSINESS', missionStatement: 'AI and automation technology' }, initialApplicant: 'business' });
+  await render(GrantSearchBox, { initialQuery: 'technology', profile: { name: 'Example business', orgType: 'SMALL_BUSINESS', missionStatement: 'AI and automation technology' }, initialApplicant: 'business' });
   await click('Search current opportunities');
   assert.ok(container.textContent.includes('Artificial intelligence innovation'));
   assert.equal(container.textContent.includes('Clinical vision research'), true);
   assert.equal(container.textContent.includes('Youth sports'), true);
-  assert.ok(container.textContent.includes('1 loaded results have a direct title-topic connection'));
+  assert.ok(container.textContent.includes('Profile review is separate from your search'));
   await act(async () => container.querySelector('input[type=checkbox]').click());
   assert.equal(container.textContent.includes('Clinical vision research'), false);
   assert.equal(container.textContent.includes('Youth sports'), false);
@@ -125,8 +128,19 @@ async function main() {
     assert.equal(container.querySelector('input[type=checkbox]').checked, false);
   }
   console.log('PASS School, nonprofit food assistance and agriculture searches retain requested topics despite a technology profile');
+  localFixture = await discoverPrograms({name:'Test org',orgType:'SCHOOL',state:'IN'},[],new Date('2026-12-09T12:00:00Z'),async u=>new Response(PROGRAMS.find(p=>p.sourceUrl===u).evidence.join(' '),{headers:{'content-type':'text/html'}}));
+  await render(GrantSearchBox, {initialQuery:'school education', initialApplicant:'school', autoSearch:true, localCatalog:{organizationKey:'Test org',state:'IN'}});
+  await click('Local & private programs');
+  assert.equal(container.querySelectorAll('input[type=search]').length,1,'One query form across both sources');
+  assert.ok(container.textContent.includes('NEA Foundation Student Success Grants'));
+  assert.ok(container.textContent.includes('Walmart Spark Good Local Grants'));
+  assert.equal(container.textContent.includes('Business Freedom Grant'),false,'School filter excludes commercial applicants');
+  assert.ok(container.textContent.includes('Needs recheck'),'Conflicting official dates cannot become open');
+  await click('Federal opportunities');
+  assert.equal(container.querySelectorAll('input[type=search]').length,1);
+  console.log('PASS One submitted query and applicant choice carry across federal and local/private sources');
   await act(async () => root.unmount());
   dom.window.close();
-  console.log('8 interactive DOM regression checks passed. No real login, database or external API called.');
+  console.log('9 interactive DOM regression checks passed. No real login, database or external API called.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

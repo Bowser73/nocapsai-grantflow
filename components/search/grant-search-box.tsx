@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { FundingDiscovery } from "@/components/funding-discovery/funding-discovery";
+import { queryRelevance } from "@/lib/search/query-relevance";
 import { Search, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { APPLICANT_FILTERS, type ApplicantFilter } from "@/lib/search/query";
@@ -14,13 +16,17 @@ import type { LiveSearchResult } from "@/lib/search/grants-gov";
 const SUGGESTIONS = ["opioid", "youth sports", "mental health", "community outreach", "small business technology"];
 const currency = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
 
-export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, initialApplicant = "all", autoSearch = false, profile }: {
+export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, initialApplicant = "all", autoSearch = false, profile, localCatalog }: {
+  localCatalog?: { organizationKey: string; state?: string | null };
   profile?: OrgProfileSnapshot;
   initialQuery?: string;
   suggestions?: string[];
   initialApplicant?: ApplicantFilter;
   autoSearch?: boolean;
 }) {
+  const [source, setSource] = useState("federal");
+  const [submittedQuery, setSubmittedQuery] = useState(initialQuery);
+  const [submittedApplicant, setSubmittedApplicant] = useState(initialApplicant);
   const [showOtherResults, setShowOtherResults] = useState(true);
   const [query, setQuery] = useState(initialQuery);
   const [applicant, setApplicant] = useState<ApplicantFilter>(initialApplicant);
@@ -36,7 +42,7 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
     request.current = controller;
     setRunning(true);
     setError(null);
-    if (!offset) setResult(null);
+    if (!offset) { setResult(null); setSubmittedQuery(q.trim()); setSubmittedApplicant(filter); setShowOtherResults(true); }
     try {
       const response = await fetch("/api/grants/discover", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -61,6 +67,7 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
   useEffect(() => {
     setShowOtherResults(true);
     setQuery(initialQuery);
+    setSubmittedQuery(initialQuery); setSubmittedApplicant(initialApplicant);
     setApplicant(initialApplicant);
     setResult(null);
     setError(null);
@@ -69,17 +76,18 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
     return () => { request.current?.abort(); };
   }, [initialQuery, initialApplicant, autoSearch, search]);
 
-  const assessed = (result?.opportunities ?? []).map(item => ({ item, relevance: profile ? profileRelevance(item, profile) : null }));
+  const assessed = (result?.opportunities ?? []).map(item => ({ item, queryMatch: queryRelevance(item, result?.searchedQuery ?? ""), relevance: profile ? profileRelevance(item, profile) : null }))
+    .sort((a,b) => b.queryMatch.rank - a.queryMatch.rank || (b.relevance?.rank ?? 0) - (a.relevance?.rank ?? 0));
   const relevant = assessed.filter(row => !row.relevance || row.relevance.rank >= 2);
   const displayed = showOtherResults ? assessed : relevant;
 
   return (
     <section aria-label="Find current funding" className="space-y-4">
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-        <h2 className="text-base font-semibold text-gray-900">Find current federal opportunities</h2>
+        <h2 className="text-base font-semibold text-gray-900">{localCatalog ? "Find funding" : "Find current federal opportunities"}</h2>
         <p className="text-sm text-gray-600 mt-1 mb-4">
           Search Grants.gov now. Results include posted and forecast opportunities; a keyword match is not confirmation of eligibility.
-          Local/private program coverage is listed separately below. <Link className="underline" href="/foundations">Foundation Finder</Link> searches foundation records, not open grant announcements.
+          Use the source buttons below to review federal or local/private results for the same search. <Link className="underline" href="/foundations">Foundation Finder</Link> searches foundation records, not open grant announcements.
         </p>
         {profile && <div className="mb-4 rounded-lg bg-brand-50 p-3 text-sm">
           <p className="font-semibold">Searching for {profile.name}</p>
@@ -112,6 +120,12 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
         </div>
         <p className="text-xs text-gray-500 mt-3">Use a topic, then verify location, award limits, registrations and project requirements in the official announcement. Those conditions are not inferred from your keywords.</p>
       </div>
+      {localCatalog && <div aria-label="Funding sources" className="flex flex-wrap gap-2">
+        <button type="button" aria-pressed={source === "federal"} onClick={()=>setSource("federal")} className={`rounded-lg border px-4 py-3 font-medium ${source === "federal" ? "bg-brand-100 border-brand-600" : "bg-white"}`}>Federal opportunities</button>
+        <button type="button" aria-pressed={source === "local"} onClick={()=>setSource("local")} className={`rounded-lg border px-4 py-3 font-medium ${source === "local" ? "bg-brand-100 border-brand-600" : "bg-white"}`}>Local & private programs</button>
+      </div>}
+      {localCatalog && source === "local" && <FundingDiscovery {...localCatalog} initialQuery={submittedQuery} applicant={submittedApplicant} sharedSearch />}
+      {source === "federal" && <>
       {running && <p role="status" className="text-sm text-gray-600">Checking Grants.gov and retrieving award and eligibility details…</p>}
       {error && <div role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
         <strong>Search could not be completed.</strong> {error} This does not mean there are no opportunities.
@@ -119,8 +133,9 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
       </div>}
       {result && <div className="space-y-3" aria-live="polite">
         <div className="text-sm text-gray-700">
-          <h3 className="font-semibold">{displayed.length} shown · {result.opportunities.length} loaded from {result.totalFound} federal keyword results</h3>
+          <h3 className="font-semibold">{displayed.length} shown · {result.opportunities.length} loaded from {result.totalFound} source keyword results</h3>
           <p>Search: “{result.searchedQuery}” · {APPLICANT_FILTERS[result.applicant].label}</p>
+          <p className="text-xs text-gray-500">Sorted within the loaded page by connection to your search; this total is not a count of grants you qualify for.</p>
           <p className="text-xs text-gray-500">Checked {new Date(result.checkedAt).toLocaleString()}. No personal eligibility score has been assigned.</p>
         </div>
         {result.warnings.map(warning => <p key={warning} role="status" className="text-sm bg-amber-50 border border-amber-200 rounded-lg p-3">{warning}</p>)}
@@ -130,15 +145,16 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
           <Link className="inline-block underline mt-2 text-sm" href="/foundations">Explore foundation records</Link>
         </div>}
         {profile && <div className="rounded-lg border p-3 text-sm space-y-2">
-          <p>{relevant.length} loaded results have a direct title-topic connection to your profile. These are leads, not confirmed eligibility matches.</p>
-          {relevant.length === 0 && result.totalFound > 0 && <p>These keyword results differ from your saved profile topics. You can still explore them or update your profile for a new project.</p>}
-          <label className="flex gap-2 items-center"><input type="checkbox" checked={!showOtherResults} onChange={event => setShowOtherResults(!event.target.checked)} />Only show direct profile-topic connections ({relevant.length})</label>
+          <p>Profile review is separate from your search. Research capacity, applicant rules and project requirements can still need confirmation even when the title matches.</p>
+          {relevant.length === 0 && result.totalFound > 0 && <p>No stronger profile recommendations were established in this loaded page. The keyword results remain available below; this does not mean none match your search.</p>}
+          <label className="flex gap-2 items-center"><input type="checkbox" checked={!showOtherResults} onChange={event => setShowOtherResults(!event.target.checked)} />Only show stronger profile leads ({relevant.length})</label>
         </div>}
-        {displayed.map(({item, relevance}) => <article key={item.externalId} className="border border-gray-200 bg-white rounded-xl p-5 space-y-3">
+        {displayed.map(({item, relevance, queryMatch}) => <article key={item.externalId} className="border border-gray-200 bg-white rounded-xl p-5 space-y-3">
           <div className="flex flex-wrap gap-2 text-xs">
             <span className="rounded-full px-2 py-1 bg-brand-50">{item.status === "forecasted" ? "Forecast — not yet an open application" : "Posted on Grants.gov"}</span>
             {!item.detailsAvailable && <span className="rounded-full px-2 py-1 bg-amber-50">Details need verification</span>}
           </div>
+          <p className="text-sm font-semibold text-brand-700">{queryMatch.reason}</p>
           {relevance && <p className="text-sm font-medium">{relevance.reason}</p>}
           <h4 className="font-semibold text-gray-900">{item.title}</h4>
           <p className="text-sm text-gray-500">{item.funder} · {item.category}</p>
@@ -167,6 +183,7 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
         {result.nextOffset !== null && <Button type="button" variant="secondary" loading={running}
           onClick={() => void search(result.originalQuery, result.applicant, result.nextOffset!)}>Load more results</Button>}
       </div>}
+      </>}
     </section>
   );
 }

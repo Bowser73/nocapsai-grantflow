@@ -15,6 +15,8 @@ export interface ProgramResult {
 export interface DiscoveryResult { organization: string; results: ProgramResult[]; checkedAt: string; reviewedOn: string; coverage: number }
 
 export function programAvailability(program: FundingProgram, now: Date): Availability {
+  if (program.schedule === "unconfirmed") return "Needs recheck";
+  if (program.schedule === "nea2027" && now >= new Date("2027-02-19T00:00:00Z")) return "Closed / upcoming";
   if (program.schedule === "freedom2026" && now > new Date("2027-01-01T04:59:59Z")) return "Closed / upcoming";
   if (program.schedule === "closed") return "Closed / upcoming";
   if (now >= new Date(REVIEW_EXPIRES) || now < new Date(`${REVIEWED_ON}T00:00:00Z`)) return "Needs recheck";
@@ -32,7 +34,11 @@ export function fitProgram(program: FundingProgram, org: OrgProfileSnapshot) {
   let fit: ProgramResult["fit"] = "Potential direct fit";
   const business = org.orgType === "SMALL_BUSINESS";
   const state = org.state?.trim().toLowerCase();
-  if (program.forProfitOnly && !business) {
+  if (program.applicantTypes) {
+    fit = program.applicantTypes.includes(org.orgType ?? "") ? "Conditional project fit" : "Profile mismatch";
+    reasons.push("This program has specific applicant requirements; the saved organization type alone does not establish eligibility.");
+    gaps.push(program.focus === "education" ? "Confirm the individual applicant's educator role and NEA membership. A school profile does not establish either." : "Confirm legal status, Deed verification and the participating facility's service area.");
+  } else if (program.forProfitOnly && !business) {
     fit = org.orgType?.startsWith("NONPROFIT") || ["GOVERNMENT", "SCHOOL", "UNIVERSITY"].includes(org.orgType ?? "") ? "Profile mismatch" : "Conditional project fit";
     gaps.push("This program is for for-profit businesses; your profile does not establish that applicant type.");
   } else reasons.push(business ? "Your profile identifies a small business." : "This program accepts companies, individuals and nonprofits.");
@@ -41,7 +47,7 @@ export function fitProgram(program: FundingProgram, org: OrgProfileSnapshot) {
       fit = "Profile mismatch"; gaps.push("Indiana business location is required; your profile lists another state.");
     } else if (!state) { if (fit !== "Profile mismatch") fit = "Conditional project fit"; gaps.push("Add your business state; an Indiana service area alone does not establish headquarters."); }
     else reasons.push("Your business profile lists Indiana.");
-  } else reasons.push(program.scope === "Worldwide" ? "Applications are accepted worldwide." : "National coverage accepts U.S. businesses; confirm your business location in the application.");
+  } else reasons.push(program.scope === "Worldwide" ? "Applications are accepted worldwide." : "U.S. coverage; confirm the applicant and project meet the program’s geographic requirements.");
   if (program.scope === "Rushville") {
     if (/^rushville$/i.test(org.city?.trim() ?? "")) reasons.push("Your profile lists Rushville, the program's local area.");
     else { if (fit !== "Profile mismatch") fit = "Conditional project fit"; gaps.push("Confirm the business is within Rushville city limits, not merely serving Rush County."); }
@@ -61,6 +67,8 @@ export function fitProgram(program: FundingProgram, org: OrgProfileSnapshot) {
     if (/software|\bai\b|app|automation|technology/i.test(profileText)) reasons.push("Your profile describes technology development, relevant to eligible technical projects.");
     else { if (fit !== "Profile mismatch") fit = "Conditional project fit"; gaps.push("Identify a specific eligible technical project first."); }
     gaps.push("The project must use expertise outside your company; internal development and marketing are not covered.");
+  } else if (program.focus === "education" || program.focus === "community") {
+    reasons.push("Review the project purpose against the education or community priorities listed by the provider.");
   } else reasons.push("Broad business-growth eligibility may apply across industries; confirm the proposed use of funds.");
   gaps.push("Confirm all remaining provider rules and your proposed use of funds. This is not an eligibility approval.");
   return { fit, reasons, gaps };

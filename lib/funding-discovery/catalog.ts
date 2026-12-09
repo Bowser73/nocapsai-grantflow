@@ -3,9 +3,9 @@ export interface FundingProgram {
   id: string; name: string; provider: string; kind: FundingKind;
   sourceUrl: string; additionalSource?: string; amount: string; cost: string;
   scope: "US" | "Indiana" | "Rushville" | "Worldwide";
-  forProfitOnly: boolean; focus: "general" | "technology" | "disability" | "venture";
+  forProfitOnly: boolean; applicantTypes?: string[]; focus: "general" | "technology" | "disability" | "venture" | "education" | "community";
   summary: string; requirements: string[]; nextAction: string; keywords: string[];
-  schedule: "freedom2026" | "shophand" | "monthly10" | "closed" | "contact" | "intake";
+  schedule: "freedom2026" | "shophand" | "monthly10" | "closed" | "contact" | "intake" | "nea2027" | "unconfirmed";
   timing: string; evidence: string[];
 }
 // Reviewed against provider pages, not grant aggregators. Do not roll old cycles
@@ -13,6 +13,26 @@ export interface FundingProgram {
 export const REVIEWED_ON = "2026-12-09";
 export const REVIEW_EXPIRES = "2026-12-17T00:00:00Z";
 export const PROGRAMS: FundingProgram[] = [
+  {
+    id: "nea-student-success", name: "NEA Foundation Student Success Grants", provider: "NEA Foundation", kind: "Grant", scope: "US", forProfitOnly: false, applicantTypes: ["SCHOOL", "UNIVERSITY", "INDIVIDUAL"], focus: "education",
+    sourceUrl: "https://www.neafoundation.org/educator-grants-and-fellowships/student-success-grants/", amount: "Up to $5,000", cost: "Restricted project funding; confirm award agreement.",
+    summary: "Supports student learning projects led by eligible public-school or public-college educators. This is not tuition aid or a grant to a commercial vendor.",
+    requirements: ["Applicant must be an eligible educator and active NEA member; administrators are excluded.", "No concurrent NEA Foundation award. Most funds must support student materials or experiences.", "Electronics-only proposals, salaries, indirect costs and administration fees are excluded."],
+    nextAction: "Confirm educator role and membership, prepare the learning project, and register in Fluxx by February 16 at noon EST.",
+    keywords: ["education", "school", "schools", "student", "students", "teacher", "teachers", "classroom", "learning", "supplies", "equipment"],
+    schedule: "nea2027", timing: "December 1, 2026–February 18, 2027; portal registration due February 16, 2027 at noon EST. Confirm final submission cutoff.",
+    evidence: ["Feb. 18, 2027", "current members", "$5,000"],
+  },
+  {
+    id: "walmart-spark-good", name: "Walmart Spark Good Local Grants", provider: "Walmart / Sam's Club", kind: "Grant", scope: "US", forProfitOnly: false, applicantTypes: ["NONPROFIT_501C3", "SCHOOL", "UNIVERSITY", "GOVERNMENT"], focus: "community",
+    sourceUrl: "https://www.walmart.org/content/walmart-org/en_us/sparkgood/Join-Spark-Good/program/local-grants.html", amount: "$250–$5,000", cost: "Award terms and recognition obligations apply.",
+    summary: "Community projects serving a participating facility's area, including hunger relief and education. Commercial businesses are not eligible applicants.",
+    requirements: ["Eligible public charity, school, government entity, or qualifying faith-based community project; Deed verification required.", "School needs NCES identification or qualifying charity status. Match the selected facility's service area.", "One award per facility per fiscal year; confirm application limits and current guidelines."],
+    nextAction: "Verify applicant status and local facility coverage, then confirm the deadline in the official portal before applying.",
+    keywords: ["community", "education", "school", "schools", "nonprofit", "charity", "food", "assistance", "nutrition", "hunger", "pantry", "local", "environment"],
+    schedule: "unconfirmed", timing: "Official page conflicts: it says November 30 is the final submission date but lists Cycle 3 through December 31. Current availability needs confirmation.",
+    evidence: ["November 30", "December 31", "Deed"],
+  },
   {
     id: "business-freedom", name: "Business Freedom Grant — 2026 Cycle 2", provider: "Darcy's Business", kind: "Grant", scope: "US", forProfitOnly: true, focus: "general",
     sourceUrl: "https://businessfreedomgrant.com/", additionalSource: "https://docs.google.com/document/d/1YilygHmrpuAB5IjZ8YwZW6Le11qqcjn38YIxereOEgs/edit",
