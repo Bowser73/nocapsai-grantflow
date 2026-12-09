@@ -83,7 +83,7 @@ export function assessSourceText(text: string, query: string) {
     ?.trim();
   const open = text
     .match(
-      /[^.!?]*(?:applications? (?:are |is )?(?:now )?open|currently accepting applications)[^.!?]*[.!?]?/i,
+      /[^.!?]*(?:applications? (?:are |is )?(?:now )?open(?!\s+to\b)|currently accepting applications)[^.!?]*[.!?]?/i,
     )?.[0]
     ?.trim();
   const status = closed

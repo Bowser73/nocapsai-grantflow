@@ -332,12 +332,16 @@ export async function fetchOfficialPage(urlText: string) {
       const { done, value } = await reader.read();
       if (done) break;
       bytes += value.byteLength;
-      if (bytes > MAX_HTML_BYTES) throw new ImportValidationError('Source page exceeds the size limit.');
+      if (bytes > 3_000_000) throw new ImportValidationError('Source page exceeds the size limit.');
       html += decoder.decode(value, {stream:true});
     }
     html += decoder.decode();
   } finally { await reader.cancel(); }
+  return parseOfficialPage(html, response.url || url.toString());
+}
+
+export function parseOfficialPage(html: string, url: string) {
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? html;
   const content = main.replace(/<(nav|header|footer)\b[^>]*>[\s\S]*?<\/\1>/gi,' ');
-  return { title: pageTitle(html), text: stripHtml(content), url: response.url || url.toString(), checkedAt: new Date().toISOString() };
+  return { title: stripHtml(pageTitle(html)), text: stripHtml(content), url, checkedAt: new Date().toISOString() };
 }

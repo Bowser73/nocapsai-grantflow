@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import {
   fetchOfficialPage,
   normalizeOfficialUrl,
+  ImportValidationError,
 } from "@/lib/opportunity-import";
 import {
   assessSourceText,
@@ -63,7 +64,7 @@ export async function POST(req: NextRequest) {
           retrieval: "RETRIEVED",
           error: null,
         };
-      } catch {
+      } catch (error) {
         return {
           ...source,
           title: source.name,
@@ -73,7 +74,7 @@ export async function POST(req: NextRequest) {
           checkedAt: new Date().toISOString(),
           retrieval: "FAILED",
           error:
-            "The source could not be read. Open it directly; this is not evidence that no funding exists.",
+            error instanceof ImportValidationError ? `${error.message} Open the source directly; availability is unverified.` : "The source could not be read. Open it directly; this is not evidence that no funding exists.",
         };
       }
     }),

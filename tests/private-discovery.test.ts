@@ -52,3 +52,8 @@ test("unknown dates stay unknown and upcoming is not open", () => {
     "UPCOMING",
   );
 });
+
+test('open to an applicant group is eligibility, not an application window',()=>{
+ assert.equal(assessSourceText('Applications are open to any nonprofit serving the community.','community').status,'VERIFY_OPEN_STATUS');
+ assert.equal(assessSourceText('Applications are open! Review the current dates.','grants').status,'SOURCE_SAYS_OPEN');
+});
