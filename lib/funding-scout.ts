@@ -611,7 +611,7 @@ const BUSINESS_REFINED_BUCKETS: StaticBucket[] = [
     description:
       "Indiana SBIR/STTR support and matching programs should be treated as official program sources until a specific open state support, matching, or assistance program is confirmed.",
     fitReason:
-      "Useful after NoCapsAI documents a genuine R&D/product-development project rather than ordinary consulting, website development, or automation services.",
+      "Useful after your organization documents a genuine R&D/product-development project rather than ordinary consulting, website development, or automation services.",
     verificationNeeded: true,
   },
   {
@@ -706,7 +706,7 @@ const BUSINESS_REFINED_BUCKETS: StaticBucket[] = [
     classification: "CONTRACTING_OR_VENDOR_OPPORTUNITY",
     fundingMechanism: "VENDOR_OPPORTUNITY",
     badgeLabel: "Contract / Vendor Opportunity",
-    eligibilityLabel: "NoCapsAI as vendor/partner to an eligible nonprofit or public applicant",
+    eligibilityLabel: "your organization as vendor/partner to an eligible nonprofit or public applicant",
     deadlineStatus: "Verify client grant cycle or procurement deadline",
     canAddVerifiedOpportunity: false,
     researchActionLabel: "Research Current Programs",

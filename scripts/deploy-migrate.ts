@@ -52,6 +52,13 @@ export function statementsIn(sql: string): string[] {
 }
 
 async function main() {
+  // Preview builds must never apply migrations to a potentially shared database.
+  // This release has no schema changes; production behavior is unchanged.
+  if (process.env.VERCEL_ENV !== "production") {
+    console.log("[deploy-migrate] non-production or unconfirmed environment: schema writes skipped");
+    return;
+  }
+
   if (!process.env.DATABASE_URL) {
     console.error(
       "[deploy-migrate] DATABASE_URL is not set. Refusing to build: the app would " +

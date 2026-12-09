@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { GrantSearchBox } from "@/components/search/grant-search-box";
+import { scoutTopics } from "@/lib/search/scout-topics";
+import { applicantFilterForOrg } from "@/lib/search/query";
 import {
   generateFundingScout,
   type FundingScoutReport,
@@ -85,7 +88,7 @@ function buildNewOpportunityUrl(params: {
   return `/opportunities/new?${qs.toString()}`;
 }
 
-type RecommendedMoveLane = "NoCapsAI Direct" | "Partner/Client" | "Watchlist" | "Skip";
+type RecommendedMoveLane = "Direct applicant" | "Partner/Client" | "Watchlist" | "Skip";
 type RecommendedMovePriority = "High" | "Medium" | "Low";
 type RecommendedMoveAction =
   | "Research Source"
@@ -110,7 +113,7 @@ interface RecommendedMove {
 }
 
 const LANE_BADGE: Record<RecommendedMoveLane, string> = {
-  "NoCapsAI Direct": "bg-green-100 text-green-700",
+  "Direct applicant": "bg-green-100 text-green-700",
   "Partner/Client": "bg-blue-100 text-blue-700",
   Watchlist: "bg-gray-100 text-gray-600",
   Skip: "bg-red-100 text-red-700",
@@ -199,13 +202,13 @@ function getRecommendedMoves(report: FundingScoutReport): RecommendedMove[] {
         title: "Move restricted clinical, school, or government leads out of direct work",
         lane: "Skip",
         why: "These are frequent disqualifiers unless a qualified applicant owns the application.",
-        nextAction: "Skip direct application; only revive if an eligible applicant asks NoCapsAI to support the work.",
+        nextAction: "Skip direct application; only revive if an eligible applicant asks your organization to support the work.",
         priority: "Medium",
         actionLabel: "Skip",
         sourceIds: ["grants-gov"],
         applicantTypeRequired: "Verify source first",
         nocapsCanApplyDirectly: false,
-        riskNotes: "Verify source first. Do not list NoCapsAI as applicant unless the funder allows for-profit entities.",
+        riskNotes: "Verify source first. Do not list your organization as applicant unless the funder allows for-profit entities.",
       },
     ];
   }
@@ -213,7 +216,7 @@ function getRecommendedMoves(report: FundingScoutReport): RecommendedMove[] {
   return [
     {
       title: "Start with rural Indiana digital transformation and tech adoption programs",
-      lane: "NoCapsAI Direct",
+      lane: "Direct applicant",
       why: "This is the strongest near-term lane for an Indiana for-profit AI/software company: rural small-business automation, websites, workflow tools, and technology adoption.",
       nextAction: "Verify source first: confirm a current local, OCRA, chamber, utility, bank, or community foundation program is open and explicitly supports for-profit technology adoption.",
       priority: "High",
@@ -238,7 +241,7 @@ function getRecommendedMoves(report: FundingScoutReport): RecommendedMove[] {
     },
     {
       title: "Check startup accelerators and pitch competitions",
-      lane: "NoCapsAI Direct",
+      lane: "Direct applicant",
       why: "Pitch and accelerator programs can fit software/startup growth better than generic nonprofit foundation grants.",
       nextAction: "Verify source first, then only advance if GrantFlow is positioned as a software product with a clear startup narrative, traction plan, and use of funds.",
       priority: "High",
@@ -264,7 +267,7 @@ function getRecommendedMoves(report: FundingScoutReport): RecommendedMove[] {
     },
     {
       title: "Track government contracts and subcontracts separately from grants",
-      lane: "NoCapsAI Direct",
+      lane: "Direct applicant",
       why: "Procurement can fund AI automation, software, websites, and workflow services without requiring nonprofit status.",
       nextAction: "Verify SAM.gov, Indiana procurement, subcontracting, NAICS fit, registration requirements, and open solicitation status.",
       priority: "High",
@@ -278,15 +281,15 @@ function getRecommendedMoves(report: FundingScoutReport): RecommendedMove[] {
     {
       title: "Move 501(c)(3)-only, government-only, and nonprofit-only opportunities to partner/client lane",
       lane: "Partner/Client",
-      why: "These may still be useful, but NoCapsAI LLC should support an eligible applicant instead of being listed as lead applicant.",
-      nextAction: "Assign to an eligible nonprofit, public entity, school, or client; position NoCapsAI as grant writer, vendor, contractor, or technical partner.",
+      why: "These may still be useful, but your organization should support an eligible applicant instead of being listed as lead applicant.",
+      nextAction: "Assign to an eligible nonprofit, public entity, school, or client; position your organization as grant writer, vendor, contractor, or technical partner.",
       priority: "High",
       actionLabel: "Verify Eligibility",
       sourceIds: ["nonprofit-vendor", "grants-gov-biz"],
       applicantTypeRequired: "501(c)(3), government/public entity, nonprofit, school, or eligible partner",
       nocapsCanApplyDirectly: false,
       partnerRole: true,
-      riskNotes: "Do not list NoCapsAI LLC as applicant unless the funder explicitly allows for-profit entities.",
+      riskNotes: "Do not list your organization as applicant unless the funder explicitly allows for-profit entities.",
     },
   ];
 }
@@ -297,7 +300,7 @@ function getMoveUrl(report: FundingScoutReport, move: RecommendedMove): string {
     report.sourceBuckets[0];
   const meta = source ? CATEGORY_META[source.category] : null;
   const eligibilityTag =
-    move.lane === "NoCapsAI Direct"
+    move.lane === "Direct applicant"
       ? "DIRECT_NOCAPSAI_ELIGIBLE"
       : move.lane === "Partner/Client"
       ? "PARTNER_OR_CLIENT_ELIGIBLE"
@@ -315,7 +318,7 @@ function getMoveUrl(report: FundingScoutReport, move: RecommendedMove): string {
     searchTerm: source?.recommendedSearchTerms[0],
     eligibilityTag,
     applicationStatus: move.lane === "Watchlist" || move.lane === "Skip" ? "WATCHLIST" : "ELIGIBILITY_REVIEW",
-    applicantOrganization: move.lane === "NoCapsAI Direct" ? report.orgName : "",
+    applicantOrganization: move.lane === "Direct applicant" ? report.orgName : "",
     applicantTypeRequired: move.applicantTypeRequired,
     nocapsCanApplyDirectly:
       move.nocapsCanApplyDirectly == null ? undefined : String(move.nocapsCanApplyDirectly),
@@ -338,14 +341,11 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
     setExpandedSources(new Set());
     setExpandedDisqualifiers(false);
     setSourceFilter("ALL");
-  }, [org.name, org.orgType]);
+  }, [org]);
 
   const handleRun = () => {
-    setRunning(true);
-    setTimeout(() => {
-      setReport(generateFundingScout(org));
-      setRunning(false);
-    }, 700);
+    setReport(generateFundingScout(org));
+    setRunning(false);
   };
 
   const toggleSource = (id: string) => {
@@ -374,9 +374,9 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
               <h2 className="text-base font-semibold text-gray-900">Funding Scout</h2>
             </div>
             <p className="text-sm text-gray-600 leading-relaxed">
-              Analyzes your organization profile and generates a prioritized funding strategy —
-              search terms, source buckets, fit angles, and disqualifier warnings.
-              No fabricated results: every source needs manual or live verification.
+              Find current federal opportunities using topics from your profile, then review
+              local and private funding sources and eligibility warnings below.
+              Planning recommendations are separate from live opportunity results.
             </p>
             {profileIncomplete && (
               <div className="mt-3 flex items-center gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
@@ -427,6 +427,19 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
             at {report.generatedAt.toLocaleTimeString()}
           </p>
 
+          <GrantSearchBox
+            localCatalog={{organizationKey: org.name, state: org.state}}
+            key={report.generatedAt.toISOString()}
+            profile={org}
+            initialQuery={scoutTopics(org)[0]}
+            suggestions={scoutTopics(org)}
+            initialApplicant={applicantFilterForOrg(org.orgType)}
+            autoSearch
+          />
+          <div className="border-t pt-5">
+            <h2 className="text-lg font-semibold">Funding plan and research sources</h2>
+            <p className="text-sm text-gray-600">These profile-based recommendations are starting points for research, not verified open awards. Use the source links to check local and private programs.</p>
+          </div>
           {/* ── Funding Buckets (business profiles) ─────────────────────── */}
           <Card>
             <CardHeader>

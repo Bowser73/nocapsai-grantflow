@@ -8,13 +8,15 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import prisma from "@/lib/db/prisma";
 import { Search, ExternalLink, ArrowRight, Info, Zap } from "lucide-react";
 import Link from "next/link";
+import { librarySearchWhere } from "@/lib/search/query";
+import { scoutTopics } from "@/lib/search/scout-topics";
 import { GrantSearchBox } from "@/components/search/grant-search-box";
 
 export const metadata = { title: "Grant Search" };
 
 export default async function SearchPage(
   props: {
-    searchParams: Promise<{ q?: string; live?: string }>;
+    searchParams: Promise<{ q?: string; mode?: string }>;
   }
 ) {
   const searchParams = await props.searchParams;
@@ -22,25 +24,22 @@ export default async function SearchPage(
   if (!session?.user) redirect("/auth/login");
 
   const query = searchParams.q ?? "";
-  const showedLive = searchParams.live === "1";
+  const libraryMode = searchParams.mode === "library";
+  const org = session.user.organizationId ? await prisma.organization.findUnique({
+    where: { id: session.user.organizationId }, select: { name: true, orgType: true, missionStatement: true, programsServices: true, targetPopulation: true, geographicArea: true, state: true, city: true },
+  }) : null;
+  if (!libraryMode) return (
+    <div>
+      <Topbar title="Grant Search" userName={session.user.name ?? undefined} />
+      <div className="p-6 max-w-5xl mx-auto">
+        <GrantSearchBox localCatalog={org ? { organizationKey: org.name, state: org.state } : undefined} profile={org ?? undefined} suggestions={org ? scoutTopics(org) : undefined} initialQuery={query} initialApplicant="all" autoSearch={!!query.trim()} />
+      </div>
+    </div>
+  );
 
   const grants = await prisma.grantOpportunity.findMany({
-    where: {
-      isActive: true,
-      ...(query
-        ? {
-            OR: [
-              { title:       { contains: query, mode: "insensitive" } },
-              { funder:      { contains: query, mode: "insensitive" } },
-              { description: { contains: query, mode: "insensitive" } },
-              { category:    { contains: query, mode: "insensitive" } },
-              { focusAreas:  { has: query } },
-            ],
-          }
-        : {}),
-    },
+    where: librarySearchWhere(query),
     orderBy: [
-      { matchScore: "desc" },
       { updatedAt: "desc" },
     ],
     take: 40,
@@ -53,7 +52,6 @@ export default async function SearchPage(
       awardMin: true,
       awardMax: true,
       deadline: true,
-      matchScore: true,
       dataQuality: true,
       sourceUrl: true,
     },
@@ -63,24 +61,13 @@ export default async function SearchPage(
     <div>
       <Topbar title="Grant Search" userName={session.user.name ?? undefined} />
       <div className="p-6 max-w-5xl mx-auto space-y-5">
-        <GrantSearchBox initialQuery={query} />
-
-        {/* Live search confirmation banner */}
-        {showedLive && (
-          <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 rounded-md px-4 py-3 text-sm text-amber-800">
-            <Zap size={15} className="shrink-0 text-amber-500" />
-            <span>
-              Live results fetched from <strong>Grants.gov</strong> and merged with your library.
-              Results marked <strong>Live</strong> are from the federal database.
-            </span>
-          </div>
-        )}
+        <GrantSearchBox localCatalog={org ? { organizationKey: org.name, state: org.state } : undefined} profile={org ?? undefined} suggestions={org ? scoutTopics(org) : undefined} initialQuery={query} initialApplicant="all" />
 
         {/* Data quality notice */}
         <div className="flex items-start gap-2 bg-blue-50 border border-blue-100 rounded-md px-4 py-3 text-sm text-blue-800">
           <Info size={15} className="shrink-0 mt-0.5 text-blue-500" />
           <span>
-            Every grant result includes a verified source URL. Grant data labeled{" "}
+            These are saved library records, not a fresh search. Source links and details may have changed. Grant data labeled{" "}
             <strong>Uncertain</strong> was unavailable at time of fetch — always verify
             deadlines and eligibility at the source before applying.
           </span>
@@ -90,8 +77,8 @@ export default async function SearchPage(
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-gray-700">
-              {query ? `Results for "${query}"` : "Available Grants"}
-              <span className="text-gray-400 font-normal ml-2">{grants.length} found</span>
+              {query ? `Saved results for "${query}"` : "Saved grant library"}
+              <span className="text-gray-400 font-normal ml-2">{grants.length} shown (up to 40)</span>
             </h2>
           </div>
 
@@ -106,16 +93,7 @@ export default async function SearchPage(
                       {isLive && (
                         <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">
                           <Zap size={10} />
-                          Live
-                        </span>
-                      )}
-                      {grant.matchScore != null && (
-                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                          grant.matchScore >= 85 ? "bg-green-100 text-green-700" :
-                          grant.matchScore >= 60 ? "bg-amber-100 text-amber-700" :
-                          "bg-gray-100 text-gray-600"
-                        }`}>
-                          {grant.matchScore}% match
+                          Federal source
                         </span>
                       )}
                       {grant.dataQuality === "UNCERTAIN" && (
@@ -173,8 +151,8 @@ export default async function SearchPage(
               <p className="text-sm font-medium">No grants found</p>
               <p className="text-xs mt-1">
                 {query
-                  ? `No results for "${query}" — try Search Live to pull from Grants.gov.`
-                  : "No active grants in database. Use Search Live to fetch from Grants.gov."}
+                  ? `No results for "${query}" — try Search current opportunities above.`
+                  : "No active grants saved in the library. Use Search current opportunities above."}
               </p>
             </div>
           )}

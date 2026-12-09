@@ -1,5 +1,6 @@
 "use client";
 
+import { localLoginDestination } from "@/lib/preview-auth";
 import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -13,7 +14,7 @@ import { AuthShell } from "@/components/marketing/auth-shell";
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
+  const callbackUrl = localLoginDestination(searchParams.get("callbackUrl"));
   const justRegistered = searchParams.get("registered") === "1";
   const justReset = searchParams.get("reset") === "1";
 
