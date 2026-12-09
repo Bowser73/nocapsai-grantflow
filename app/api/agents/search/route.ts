@@ -5,6 +5,7 @@
  */
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { APPLICANT_CODES } from "@/lib/funding-sources/grants-gov";
 import { runSearchAgent } from "@/lib/agents/search-agent";
 
 // This route uses Prisma, external fetch, and env-dependent logic at request
@@ -12,13 +13,14 @@ import { runSearchAgent } from "@/lib/agents/search-agent";
 // statically collect page data for it during build.
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
   // Validate required env at request time (never throw at import/build time).
   if (!process.env.DATABASE_URL) {
     return NextResponse.json(
       { error: "Server is not configured: DATABASE_URL is missing." },
-      { status: 503 }
+      { status: 503 },
     );
   }
 
@@ -28,11 +30,30 @@ export async function POST(req: NextRequest) {
   }
 
   let query = "";
+  let orgTypes: string[] = [];
   try {
     const body = await req.json();
     query = typeof body.query === "string" ? body.query.trim() : "";
+    if (body.orgTypes !== undefined) {
+      if (
+        !Array.isArray(body.orgTypes) ||
+        body.orgTypes.some(
+          (t: unknown) =>
+            typeof t !== "string" || !Object.hasOwn(APPLICANT_CODES, t),
+        )
+      ) {
+        return NextResponse.json(
+          { error: "Invalid applicant type" },
+          { status: 400 },
+        );
+      }
+      orgTypes = body.orgTypes;
+    }
   } catch {
-    return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request body" },
+      { status: 400 },
+    );
   }
 
   if (!query) {
@@ -42,6 +63,7 @@ export async function POST(req: NextRequest) {
   try {
     const result = await runSearchAgent({
       query,
+      filters: { orgTypes },
       organizationId: session.user.organizationId,
       triggeredById: session.user.id,
     });
@@ -54,7 +76,8 @@ export async function POST(req: NextRequest) {
       sourceStatuses: result.sourceStatuses,
     });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Search agent failed";
+    const message =
+      error instanceof Error ? error.message : "Search agent failed";
     console.error("Search agent error:", message);
     return NextResponse.json({ error: message }, { status: 500 });
   }

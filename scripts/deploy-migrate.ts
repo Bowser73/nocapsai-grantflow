@@ -53,11 +53,11 @@ export function statementsIn(sql: string): string[] {
 
 async function main() {
   // Vercel sets VERCEL_ENV to "preview" or "development" for non-production builds.
-  // Preview deployments share no database with production, so schema migrations are
+  // Preview database isolation must be verified separately. Schema migrations are
   // irrelevant there and failing the build on a missing DATABASE_URL would be wrong.
   // Only production builds must have DATABASE_URL and run these migrations.
   const vercelEnv = process.env.VERCEL_ENV;
-  if (vercelEnv && vercelEnv !== "production") {
+  if (vercelEnv !== "production") {
     console.log(
       `[deploy-migrate] VERCEL_ENV=${vercelEnv} - skipping migrations (production only).`
     );

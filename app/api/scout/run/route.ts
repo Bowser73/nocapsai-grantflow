@@ -17,6 +17,7 @@ import { runScoutAgent, ScoutRunInProgressError } from "@/lib/agents/scout-agent
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
 const PRIVILEGED_ROLES = new Set(["OWNER", "ADMIN"]);
 
