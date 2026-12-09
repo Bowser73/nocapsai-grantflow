@@ -114,7 +114,7 @@ test("a human reviewDecision is unaffected by an automated re-score in a simulat
 });
 
 test("material rescore change detection fires on score drift and eligibility changes", () => {
-  const existing = { matchScore: 4, scoreConfidence: "NORMAL", canApplyDirectly: "UNKNOWN", eligibilityStatus: "UNKNOWN_NEEDS_VERIFICATION" };
+  const existing = { matchScore: 4, scoreConfidence: "NORMAL", canApplyDirectly: "UNKNOWN", eligibilityStatus: "UNKNOWN_NEEDS_VERIFICATION", reviewDecision: null };
   const unchanged = freshMatchResult({ matchScore: 4, scoreConfidence: "NORMAL", canApplyDirectly: "UNKNOWN", eligibilityStatus: "UNKNOWN_NEEDS_VERIFICATION" });
   assert.equal(isMaterialRescoreChange(existing, unchanged), false);
   assert.equal(isMaterialRescoreChange(existing, { ...unchanged, matchScore: 7 }), true);
