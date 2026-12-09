@@ -24,18 +24,33 @@ export default async function SearchPage({
   const query = searchParams.q ?? "";
   const showedLive = searchParams.live === "1";
 
+  // Split the query into meaningful words so "small business technology grants"
+  // matches entries that contain "technology" even without the whole phrase.
+  const SEARCH_FILLER = new Set([
+    "find","search","get","show","list","grants","grant","funding","funds",
+    "fund","money","award","awards","for","in","of","the","a","an","and",
+    "or","with","by","from","to","are","is","my","our","we","i","me","us",
+    "small","business","businesses","nonprofit","nonprofits","federal","state",
+    "local","community","private","available","open","active","help","need",
+  ]);
+  const queryWords = query
+    ? query.toLowerCase().split(/\s+/).filter((w) => w.length >= 3 && !SEARCH_FILLER.has(w))
+    : [];
+  const searchTerms = queryWords.length > 0 ? queryWords : (query ? [query] : []);
+
   const grants = await prisma.grantOpportunity.findMany({
     where: {
       isActive: true,
-      ...(query
+      ...(searchTerms.length > 0
         ? {
-            OR: [
-              { title:       { contains: query, mode: "insensitive" } },
-              { funder:      { contains: query, mode: "insensitive" } },
-              { description: { contains: query, mode: "insensitive" } },
-              { category:    { contains: query, mode: "insensitive" } },
-              { focusAreas:  { has: query } },
-            ],
+            AND: searchTerms.map((term) => ({
+              OR: [
+                { title:       { contains: term, mode: "insensitive" } },
+                { funder:      { contains: term, mode: "insensitive" } },
+                { description: { contains: term, mode: "insensitive" } },
+                { category:    { contains: term, mode: "insensitive" } },
+              ],
+            })),
           }
         : {}),
     },

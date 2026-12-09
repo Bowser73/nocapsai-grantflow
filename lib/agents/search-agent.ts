@@ -143,6 +143,51 @@ function resolveApplicantCodes(orgTypes: string[] | undefined): string[] | undef
   return codes.size > 0 ? Array.from(codes) : undefined;
 }
 
+// ─── Query keyword extraction ─────────────────────────────────────────────────
+// Strip natural-language filler so "find small business technology grants in Indiana"
+// becomes "technology" — a term Grants.gov can actually match.
+
+const FILLER_WORDS = new Set([
+  "find","search","get","show","list","give","look","help","need","want",
+  "grants","grant","funding","funds","fund","money","award","awards","assistance",
+  "opportunities","opportunity","programs","program",
+  "for","in","of","the","a","an","and","or","with","by","from","to","that",
+  "are","is","my","our","we","i","me","us",
+  "small","business","businesses","nonprofit","nonprofits","non-profit",
+  "school","schools","teacher","teachers","student","students","individual",
+  "federal","state","local","community","private","foundation",
+  "indiana","ohio","illinois","michigan","california","texas","florida","new",
+  "under","over","up","about","around","available","open","active",
+]);
+
+const ORG_HINT_PATTERNS: Array<{ pattern: RegExp; codes: string[] }> = [
+  { pattern: /\b(small\s*business|small\s*biz|startup|startups|for.?profit)\b/i, codes: ["22","23"] },
+  { pattern: /\b(nonprofit|non.?profit|501c3|501\(c\)\(3\)|charity|charities)\b/i, codes: ["12","13","25"] },
+  { pattern: /\b(school|k.?12|k12|elementary|middle\s*school|high\s*school|teacher|classroom|education\s*department)\b/i, codes: ["05"] },
+  { pattern: /\b(college|university|higher\s*ed|higher\s*education|post.?secondary)\b/i, codes: ["06","20"] },
+  { pattern: /\b(individual|person|student|personal)\b/i, codes: ["21"] },
+  { pattern: /\b(tribal|tribe|native\s*american|indigenous)\b/i, codes: ["07","11"] },
+];
+
+function extractKeyword(rawQuery: string): string {
+  const words = rawQuery.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/);
+  const meaningful = words.filter((w) => w.length >= 3 && !FILLER_WORDS.has(w));
+  if (!meaningful.length) {
+    // Fall back to first non-filler word of any length
+    const any = words.filter((w) => !FILLER_WORDS.has(w));
+    return any.join(" ") || rawQuery;
+  }
+  return meaningful.join(" ");
+}
+
+function detectOrgTypesFromQuery(rawQuery: string): string[] | undefined {
+  const codes = new Set<string>();
+  for (const { pattern, codes: c } of ORG_HINT_PATTERNS) {
+    if (pattern.test(rawQuery)) c.forEach((x) => codes.add(x));
+  }
+  return codes.size > 0 ? Array.from(codes) : undefined;
+}
+
 // ─── Main agent function ──────────────────────────────────────────────────────
 
 export async function runSearchAgent(
@@ -165,11 +210,21 @@ export async function runSearchAgent(
       ...(apiKey ? { "Grants-Api-Key": apiKey } : {}),
     };
 
-    const applicantCodes = resolveApplicantCodes(input.filters?.orgTypes);
+    // Combine explicit org-type filters with types inferred from the query text
+    const queryInferredCodes = detectOrgTypesFromQuery(input.query);
+    const explicitCodes = resolveApplicantCodes(input.filters?.orgTypes);
+    let applicantCodes: string[] | undefined;
+    if (explicitCodes?.length || queryInferredCodes?.length) {
+      const merged = new Set([...(explicitCodes ?? []), ...(queryInferredCodes ?? [])]);
+      applicantCodes = Array.from(merged);
+    }
+
+    // Strip filler words so Grants.gov keyword search gets a meaningful topic
+    const keyword = extractKeyword(input.query) || "community development";
 
     // Build request body — fetch more rows so post-filter still returns useful results
     const body: Record<string, unknown> = {
-      keyword: input.query || "nonprofit community",
+      keyword,
       oppStatuses: "posted",
       rows: 50,
       sortBy: "openDate|desc",
