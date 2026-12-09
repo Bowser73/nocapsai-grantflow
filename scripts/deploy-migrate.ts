@@ -22,6 +22,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
+import { execFileSync } from "node:child_process";
+import { databaseUrl } from "../lib/runtime/preview";
 
 /** Applied in order. Each must be idempotent. */
 const MIGRATIONS = [
@@ -57,6 +59,22 @@ async function main() {
   // irrelevant there and failing the build on a missing DATABASE_URL would be wrong.
   // Only production builds must have DATABASE_URL and run these migrations.
   const vercelEnv = process.env.VERCEL_ENV;
+  if (vercelEnv === "preview") {
+    const url = databaseUrl(process.env)!;
+    const preview = new PrismaClient({ datasources: { db: { url } } });
+    try {
+      const tables = await preview.$queryRaw<Array<{ count: bigint }>>`SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`;
+      if (Number(tables[0].count) === 0) {
+        // Only initialize an empty, independently provisioned preview database.
+        // No reset, no production connection, and no accept-data-loss option.
+        execFileSync(process.execPath, ["node_modules/prisma/build/index.js", "db", "push", "--skip-generate"], {
+          env: { ...process.env, DATABASE_URL: url }, stdio: "pipe",
+        });
+        console.log("[deploy-migrate] Initialized empty isolated preview database.");
+      } else console.log("[deploy-migrate] Existing isolated preview schema preserved.");
+    } finally { await preview.$disconnect(); }
+    return;
+  }
   if (vercelEnv !== "production") {
     console.log(
       `[deploy-migrate] VERCEL_ENV=${vercelEnv} - skipping migrations (production only).`

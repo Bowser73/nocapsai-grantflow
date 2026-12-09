@@ -8,13 +8,16 @@
  * data" step safe even when DATABASE_URL is not present in the build env.
  */
 import { PrismaClient } from "@prisma/client";
+import { databaseUrl } from "../runtime/preview";
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
 function createPrismaClient(): PrismaClient {
+  const url = databaseUrl(process.env);
   return new PrismaClient({
+    ...(url ? { datasources: { db: { url } } } : {}),
     log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
   });
 }

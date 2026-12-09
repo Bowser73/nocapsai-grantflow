@@ -22,6 +22,7 @@ import type { ChatCompletionMessageParam } from "openai/resources/chat/completio
 let _openai: OpenAI | null = null;
 
 function getOpenAIClient(): OpenAI {
+  if (process.env.VERCEL_ENV === "preview") throw new Error("Paid AI calls are disabled in this test preview.");
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     throw new Error(

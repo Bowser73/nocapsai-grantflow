@@ -34,3 +34,16 @@ Official API references:
 - No Google Play release audit or approval is established by this search repair.
 
 Changes are preview code only. No production rollout, Play Console edit, signing change, data migration, purchase, or paid AI call was performed. Additional spending: $0.
+
+## Approved deployment verification
+
+Owner explicitly approved the 10-file upload and preview deployment. Remote commit: aba302b1b8c137ec9f19720ff9e996ce24fc3302. Its tree exactly matches the tested local tree 2a29a30fc178def6b54661ef085f6a4a15a23d40. Branch updated by expected-head lease; no merge or production promotion.
+
+Vercel reported Ready for Preview, build duration 1m11s, December 9, 2026, 1:13 PM Eastern:
+https://vercel.com/nathan-whittaker-s-projects/nocapsai-grantflow/HhHPHtnJqJAx2Vs89YhbNJLqc7Fy
+
+Read-only browser verification established two blockers:
+1. Vercel lists a single DATABASE_URL scoped to Production and Preview. No secret value was revealed. Preview database writes must be treated as production writes.
+2. Opening https://nocapsai-grantflow-expxjcbrd-nathan-whittaker-s-projects.vercel.app/search redirected to https://nocapsai-grantflow.vercel.app/dashboard. Therefore the new search UI has not been authenticated and verified on its own preview origin.
+
+No live-search button, scout run, migration, or production change was executed. Next: prepare a preview authentication correction and isolated test database configuration, then obtain approval for the specific additional changes before applying them. Local/private discovery and relevance remain unfinished.
