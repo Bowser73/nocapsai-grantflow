@@ -18,3 +18,8 @@ test("discovery bounds source links",()=>{
  const html=Array.from({length:100},(_,i)=>`<a href="/grants/${i}">Grant ${i}</a>`).join("");
  assert.equal(extractFundingLinks(html,"https://foundation.example/funding").length,40);
 });
+
+test("quoted angle brackets in attributes cannot leak into labels or promote newsletter links",()=>{
+ const html = `<a href="/email-subscriptions.html" data-title="<h1>Funding Opportunities</h1>">Sign Up for Funding Alerts</a><a href="/grants/education" title="A > B">Education grants</a><a href="/our-grantees/">Our Grantees</a>`;
+ assert.deepEqual(extractFundingLinks(html,"https://foundation.example/grants"),[{title:"Education grants",url:"https://foundation.example/grants/education"}]);
+});

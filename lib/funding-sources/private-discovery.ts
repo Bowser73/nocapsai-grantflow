@@ -77,6 +77,26 @@ export const PRIVATE_SOURCES: PrivateSource[] = [
     location: "Indiana arts programs; individual and organization requirements vary",
   },
 
+  {
+    name:"Awesome Foundation community projects", url:"https://www.awesomefoundation.org/en/faq",
+    applicants:[], location:"Chapter and project requirements vary; check the chapter serving your area",
+  },
+  {
+    name:"Sports Matter youth sports grants", url:"https://www.sportsmatter.org/s/get-involved/details",
+    applicants:["NONPROFIT_501C3","SCHOOL_K12","COMMUNITY_GROUP"],
+    location:"United States youth sports; check invitation and applicant requirements",
+  },
+  {
+    name:"All Kids Play youth sports grants", url:"https://allkidsplay.org/youth-sports-grants/",
+    applicants:["INDIVIDUAL","NONPROFIT_501C3"],
+    location:"United States; family financial need or organization requirements apply",
+  },
+  {
+    name:"Next Generation Farmer Fund", url:"https://youngfarmers.org/get-involved/next-generation-farmer-fund/",
+    applicants:["INDIVIDUAL","SMALL_BUSINESS"],
+    location:"US farmers; verify age, farm and project requirements",
+  },
+
 ];
 const synonyms: Record<string, string[]> = {
   ai: ["artificial intelligence", "automation"],
@@ -109,7 +129,7 @@ export function assessSourceText(text: string, query: string) {
   );
   const matchedTerms = terms.filter((t) =>
     (synonyms[t] ?? [t]).some((word) =>
-      new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i").test(
+      new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:s|es)?\\b`, "i").test(
         lower,
       ),
     ),
@@ -130,7 +150,8 @@ export function assessSourceText(text: string, query: string) {
       /[^.!?]*(?:applications? (?:are |is )?(?:now )?open(?!\s+to\b)|currently accepting applications)[^.!?]*[.!?]?/i,
     )?.[0]
     ?.trim();
-  const status = closed
+  const invitation = /(?:by )?invitation[- ]only/i.test(text);
+  const status = invitation ? "INVITATION_ONLY" : closed
     ? "CLOSED_OR_WATCHLIST"
     : upcoming
       ? "UPCOMING"
@@ -138,6 +159,7 @@ export function assessSourceText(text: string, query: string) {
         ? "SOURCE_SAYS_OPEN"
         : "VERIFY_OPEN_STATUS";
   const statusEvidence = (
+    (invitation ? "The source includes an invitation-only requirement. Confirm whether your project has an invitation." : undefined) ??
     closed ??
     upcoming ??
     open ??

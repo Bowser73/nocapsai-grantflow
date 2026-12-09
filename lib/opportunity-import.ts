@@ -352,14 +352,17 @@ export function extractFundingLinks(html: string, base: string) {
   const origin = new URL(base);
   const links = new Map<string, {title: string; url: string}>();
   const visible = html.replace(/<(script|style|nav|header|footer)\b[^>]*>[\s\S]*?<\/\1>/gi, " ");
-  for (const match of visible.matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+  for (const match of visible.matchAll(/(<a\b(?:[^>"']|"[^"]*"|'[^']*')*>)([\s\S]*?)<\/a>/gi)) {
     try {
-      const url = normalizeOfficialUrl(new URL(decodeHtmlEntities(match[1]), origin).href);
+      const href = match[1].match(/\bhref\s*=\s*(["'])(.*?)\1/i)?.[2];
+      if (!href) continue;
+      const url = normalizeOfficialUrl(new URL(decodeHtmlEntities(href), origin).href);
       url.hash = "";
       const title = stripHtml(match[2]).trim();
       if (url.hostname !== origin.hostname || url.href === origin.href || !title || title.length > 220) continue;
       if (/\.(pdf|docx?|xlsx?|zip)$/i.test(url.pathname)) continue;
-      if (/\b(donate|login|log in|privacy|contact|newsletter|grantee stories)\b/i.test(title)) continue;
+      if (/\b(donate|login|log in|privacy|contact|newsletter|grantees?|grant resources|sign up|funding alerts|subscribe|subscription)\b/i.test(title)) continue;
+      if (/email-subscriptions|newsletter|grantees|grant-resources/i.test(url.pathname)) continue;
       if (!/grant|funding|fellowship|scholarship|solicitation|opportunit/i.test(title + " " + url.pathname)) continue;
       links.set(url.href, {title, url: url.href});
     } catch { /* invalid/non-public links are not candidates */ }

@@ -124,7 +124,7 @@ export default async function SearchPage(props: {
               Grants.gov
             </div>
             <p className="mt-1 text-xs text-green-700">
-              Live federal search runs only when you click Search Live.
+              Live federal search runs only when you click Search federal grants.
             </p>
           </div>
           <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-3">
@@ -185,9 +185,9 @@ export default async function SearchPage(props: {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-gray-700">
-              {query ? `Results for "${query}"` : "Available Grants"}
+              {query ? `Results for "${query}"` : "Search for funding"}
               <span className="text-gray-400 font-normal ml-2">
-                {grants.length} shown
+                {query ? `${grants.length} shown` : "Choose a topic above"}
               </span>
             </h2>
           </div>
@@ -279,7 +279,7 @@ export default async function SearchPage(props: {
             );
           })}
 
-          {grants.length === 0 && (
+          {grants.length === 0 && !!query && (
             <div className="rounded-xl border border-dashed border-gray-200 bg-gray-50 px-6 py-8 text-gray-600">
               <Search size={32} className="mx-auto mb-3 opacity-40" />
               <p className="text-sm font-semibold text-center">
@@ -299,7 +299,7 @@ export default async function SearchPage(props: {
                   </p>
                   <p className="mt-1 text-gray-500">
                     Saved GrantFlow opportunities. Grants.gov only if you
-                    clicked Search Live.
+                    clicked Search federal grants.
                   </p>
                 </div>
                 <div className="rounded-md border border-white bg-white px-3 py-2">

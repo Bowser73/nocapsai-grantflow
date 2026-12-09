@@ -48,8 +48,9 @@ export function GrantSearchBox({
     router.push(`/search?q=${encodeURIComponent(q.trim())}`);
   }
 
-  async function handleLiveSearch(nextOffset = 0) {
-    const q = query.trim();
+  async function handleLiveSearch(nextOffset = 0, topic = query) {
+    if (isLiveSearching) return;
+    const q = topic.trim();
     if (!q) return;
     setIsLiveSearching(true);
     setLiveError(null);
@@ -92,9 +93,7 @@ export function GrantSearchBox({
         <h2 className="text-sm font-semibold text-gray-900">Grant Search</h2>
       </div>
       <p className="text-xs text-gray-500 mb-4">
-        Search your saved GrantFlow library, or use <strong>Search Live</strong>{" "}
-        for Grants.gov federal listings. Local and private funders need source
-        review or import.
+        Search current federal grants by topic and applicant type. Press Enter or choose a suggested topic to search. Use the local, state and private search below for other funders.
       </p>
 
       {live && query === initialQuery && applicant === initialApplicant && (
@@ -128,18 +127,14 @@ export function GrantSearchBox({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+            onKeyDown={(e) => e.key === "Enter" && handleLiveSearch()}
             className="w-full pl-9 pr-4 h-10 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent"
             placeholder='Funding topic, e.g. "workforce development"'
           />
         </div>
-        <Button onClick={() => handleSearch()} icon={<Search size={15} />}>
-          Search
-        </Button>
         <Button
           onClick={() => handleLiveSearch()}
           disabled={isLiveSearching || !query.trim()}
-          variant="secondary"
           icon={
             isLiveSearching ? (
               <Loader2 size={15} className="animate-spin" />
@@ -148,7 +143,10 @@ export function GrantSearchBox({
             )
           }
         >
-          {isLiveSearching ? "Searching Grants.gov..." : "Search Live"}
+          {isLiveSearching ? "Searching Grants.gov..." : "Search federal grants"}
+        </Button>
+        <Button variant="secondary" disabled={isLiveSearching || !query.trim()} onClick={() => handleSearch()} icon={<Search size={15} />}>
+          Search saved library
         </Button>
       </div>
 
@@ -162,9 +160,10 @@ export function GrantSearchBox({
         {SUGGESTIONS.map((s) => (
           <button
             key={s}
+            disabled={isLiveSearching}
             onClick={() => {
               setQuery(s);
-              handleSearch(s);
+              handleLiveSearch(0, s);
             }}
             className="text-xs px-3 py-1 rounded-full border border-gray-200 text-gray-600 hover:border-brand-300 hover:text-brand-700 hover:bg-brand-50 transition-colors"
           >

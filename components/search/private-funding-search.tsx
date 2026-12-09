@@ -14,6 +14,7 @@ type Result = {
   error: string | null;
 };
 const labels: Record<string, string> = {
+  INVITATION_ONLY: "Invitation required — not an open application",
   DIRECTORY: "Funding directory — individual programs checked below",
   CLOSED_OR_WATCHLIST: "Closed / watchlist",
   UPCOMING: "Upcoming",
@@ -27,6 +28,7 @@ export function PrivateFundingSearch({ initialApplicant = "", initialState = "" 
   const [state, setState] = useState(initialState);
   const [sourceUrl, setSourceUrl] = useState("");
   const [results, setResults] = useState<Result[] | null>(null);
+  const [searched, setSearched] = useState("");
   const [discovery, setDiscovery] = useState({discoveredLinks:0, checkedPrograms:0});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -43,6 +45,7 @@ export function PrivateFundingSearch({ initialApplicant = "", initialState = "" 
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Search failed");
       setResults(data.results);
+      setSearched(`${query} · ${applicant || "All applicant types"} · ${state || "No state selected"}`);
       setDiscovery({discoveredLinks:data.discoveredLinks ?? 0, checkedPrograms:data.checkedPrograms ?? 0});
     } catch (e) {
       setError(e instanceof Error ? e.message : "Search failed");
@@ -122,6 +125,7 @@ export function PrivateFundingSearch({ initialApplicant = "", initialState = "" 
       )}
       {results && (
         <div aria-live="polite" className="space-y-3">
+          <p className="text-sm font-medium">Results for {searched}</p>
           <p className="text-sm">
             {results.filter(r => r.retrieval === "RETRIEVED").length} pages retrieved · {results.filter(r => r.retrieval === "FAILED").length} unavailable ·{" "}
             {results.filter((r) => r.matchedTerms.length > 0).length} with topic

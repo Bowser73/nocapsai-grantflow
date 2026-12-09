@@ -232,11 +232,10 @@ function evaluateEligibility(
   if (hardMismatch) {
     status = "NOT_ELIGIBLE";
     canApplyDirectly = "NO";
-  } else if (reasons.length > 0 && gaps.length === 0) {
-    status = "ELIGIBLE";
-    canApplyDirectly = allowedTypes.length > 0 ? "YES" : "LIKELY";
   } else if (reasons.length > 0) {
+    // Applicant type is only one requirement; it cannot establish project eligibility.
     canApplyDirectly = "LIKELY";
+    gaps.push("Confirm all program-specific requirements, registrations, project scope and current application dates before treating this applicant as eligible.");
   }
 
   return { status, canApplyDirectly, couldBeVendorPartner, hardMismatch, reasons, gaps };

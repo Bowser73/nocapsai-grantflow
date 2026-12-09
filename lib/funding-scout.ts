@@ -1,3 +1,4 @@
+import { selectPrivateSources } from "./funding-sources/private-discovery";
 /**
  * GrantFlow AI — Funding Scout
  *
@@ -1963,49 +1964,42 @@ function attachBusinessSearchTerms(
 // ── Main Export ───────────────────────────────────────────────────────────────
 
 export function generateFundingScout(org: OrgProfileSnapshot): FundingScoutReport {
-  const kw = extractKeywords(org);
-  const isBusiness = isBusinessProfile(org);
-  const eligibilityProfile = getOrgEligibilityProfile(org);
-
-  if (isBusiness) {
-    const strategies = buildBusinessStrategies(org, kw);
-    const sourceBuckets = filterSourcesForProfile(
-      attachBusinessSearchTerms(strategies, kw),
-      eligibilityProfile
-    );
-    return {
-      orgName: org.name,
-      generatedAt: new Date(),
-      profileCompleteness: org.profileCompleteness ?? 0,
-      searchStrategies: strategies,
-      sourceBuckets,
-      projectAngles: BUSINESS_PROJECT_ANGLES,
-      doNotChase: buildBusinessDoNotChase(org),
-      disqualifierWarnings: buildBusinessDisqualifiers(org),
-      disqualifierIntro:
-        "Watch for these requirements when reviewing funding opportunities. These are common disqualifiers for a for-profit AI and software company without nonprofit, university, clinical, or manufacturing eligibility.",
-      fundingBuckets: BUSINESS_FUNDING_BUCKETS,
-    };
-  }
-
-  // Nonprofit path (default)
-  const strategies = buildNonprofitStrategies(org, kw);
-  const sourceBuckets = filterSourcesForProfile(
-    attachNonprofitSearchTerms(strategies, kw),
-    eligibilityProfile
-  );
-
+  const profileText = [org.missionStatement, org.programsServices, org.targetPopulation].filter(Boolean).join(" ");
+  const topicRules: [RegExp, string][] = [
+    [/educat|school|teacher|student|literacy/i, "education"],
+    [/health|medical|wellness/i, "health"],
+    [/mental|counsel|suicide/i, "mental health"],
+    [/\b(?:arts?|artist\w*|cultur\w*)\b/i, "arts"],
+    [/farm|agricultur|food/i, "agriculture and food"],
+    [/housing|homeless|shelter/i, "housing"],
+    [/workforce|employment|job training/i, "workforce development"],
+    [/sports?|recreation/i, "sports and recreation"],
+    [/software|digital|technology|automation|artificial intelligence/i, "technology"],
+    [/environment|conservation|climate/i, "environment"],
+    [/youth|children|family|families/i, "youth and families"],
+  ];
+  const topics = topicRules.filter(([pattern]) => pattern.test(profileText)).map(([,topic]) => topic);
+  if (!topics.length && org.programsServices?.trim()) topics.push(org.programsServices.trim().slice(0,100));
+  const sources = selectPrivateSources(org.orgType ?? "", org.state ?? "");
+  const sourceBuckets: SourceBucket[] = sources.map((source, i) => ({
+    id: `profile-source-${i}`, name:source.name, url:source.url,
+    category: source.state ? "A" : "D", categoryLabel:source.state ? "State / local" : "National / private",
+    classification:"OFFICIAL_PROGRAM_SOURCE", eligibleProfiles:[], fundingMechanism:"RESEARCH_SOURCE",
+    badgeLabel:"Source to research", eligibilityLabel:"Verify individual program eligibility",
+    deadlineStatus:"Check live source for current dates", canAddVerifiedOpportunity:false,
+    researchActionLabel:"Verify Eligibility", sourceType:"Local program search lane",
+    verificationLabel:"Manual verification required", description:source.location,
+    recommendedSearchTerms:topics, fitReason:`Selected using applicant type ${org.orgType ?? "not provided"}${source.state ? ` and state ${source.state}` : ""}; topic and full eligibility still require review.`,
+    verificationNeeded:true,
+  }));
   return {
-    orgName: org.name,
-    generatedAt: new Date(),
-    profileCompleteness: org.profileCompleteness ?? 0,
-    searchStrategies: strategies,
+    orgName:org.name, generatedAt:new Date(), profileCompleteness:org.profileCompleteness ?? 0,
+    searchStrategies:topics.map(term=>({term, priority:"high", categoryLabel:"From your profile", suggestedSources:["Live federal search", "Local, state and private funding"]})),
     sourceBuckets,
-    projectAngles: NONPROFIT_PROJECT_ANGLES,
-    doNotChase: NONPROFIT_DO_NOT_CHASE,
-    disqualifierWarnings: NONPROFIT_DISQUALIFIERS,
-    disqualifierIntro:
-      "Watch for these requirements when reviewing any grant. These are common disqualifiers for community outreach nonprofits without clinical infrastructure.",
+    projectAngles: topics.map(topic=>({title:topic, description:`Use your actual ${topic} program objectives, beneficiaries and budget to evaluate funder scope. This is a search topic, not an invented project.`})),
+    doNotChase:["Programs that explicitly exclude your applicant type or service area", "Closed programs unless you are tracking a future cycle", "Offers that require paying to receive a grant"],
+    disqualifierWarnings:[{type:"Program requirements",description:"Applicant type alone does not establish eligibility.",avoidance:"Confirm service area, project purpose, registration, matching funds and application dates in each official announcement."}],
+    disqualifierIntro:topics.length ? "Topics above come from the selected organization's profile. You can search a different topic at any time." : "Add your mission and programs to your profile for topic suggestions. You can still search any topic above.",
   };
 }
 
@@ -2016,7 +2010,7 @@ export const CATEGORY_META: Record<
   { label: string; colorClass: string; badgeClass: string }
 > = {
   A: {
-    label: "A — Indiana / Local",
+    label: "A — State / Local",
     colorClass: "text-green-700",
     badgeClass: "bg-green-100 text-green-700",
   },

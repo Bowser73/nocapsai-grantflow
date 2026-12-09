@@ -85,7 +85,7 @@ function buildNewOpportunityUrl(params: {
   return `/opportunities/new?${qs.toString()}`;
 }
 
-type RecommendedMoveLane = "NoCapsAI Direct" | "Partner/Client" | "Watchlist" | "Skip";
+type RecommendedMoveLane = "Direct applicant" | "Partner/Client" | "Watchlist" | "Skip";
 type RecommendedMovePriority = "High" | "Medium" | "Low";
 type RecommendedMoveAction =
   | "Research Source"
@@ -110,7 +110,7 @@ interface RecommendedMove {
 }
 
 const LANE_BADGE: Record<RecommendedMoveLane, string> = {
-  "NoCapsAI Direct": "bg-green-100 text-green-700",
+  "Direct applicant": "bg-green-100 text-green-700",
   "Partner/Client": "bg-blue-100 text-blue-700",
   Watchlist: "bg-gray-100 text-gray-600",
   Skip: "bg-red-100 text-red-700",
@@ -180,115 +180,13 @@ const SOURCE_BADGE_CLASS: Record<SourceBucket["fundingMechanism"], string> = {
 };
 
 function getRecommendedMoves(report: FundingScoutReport): RecommendedMove[] {
-  const businessProfile = !!report.fundingBuckets?.length;
-  if (!businessProfile) {
-    return [
-      {
-        title: "Verify local and Indiana sources first",
-        lane: "Partner/Client",
-        why: "The strongest nonprofit-style opportunities are usually local or state sources, but Scout data is strategic until the source is verified.",
-        nextAction: "Open the top local or Indiana source, confirm open status, deadline, applicant type, and required documents.",
-        priority: "High",
-        actionLabel: "Assign to Partner/Client",
-        sourceIds: ["shelby-county", "indiana-fssa-dmha", "prevention-insights"],
-        applicantTypeRequired: "Eligible nonprofit, public entity, or community partner",
-        nocapsCanApplyDirectly: false,
-        partnerRole: true,
-      },
-      {
-        title: "Move restricted clinical, school, or government leads out of direct work",
-        lane: "Skip",
-        why: "These are frequent disqualifiers unless a qualified applicant owns the application.",
-        nextAction: "Skip direct application; only revive if an eligible applicant asks NoCapsAI to support the work.",
-        priority: "Medium",
-        actionLabel: "Skip",
-        sourceIds: ["grants-gov"],
-        applicantTypeRequired: "Verify source first",
-        nocapsCanApplyDirectly: false,
-        riskNotes: "Verify source first. Do not list NoCapsAI as applicant unless the funder allows for-profit entities.",
-      },
-    ];
-  }
-
-  return [
-    {
-      title: "Start with rural Indiana digital transformation and tech adoption programs",
-      lane: "NoCapsAI Direct",
-      why: "This is the strongest near-term lane for an Indiana for-profit AI/software company: rural small-business automation, websites, workflow tools, and technology adoption.",
-      nextAction: "Verify source first: confirm a current local, OCRA, chamber, utility, bank, or community foundation program is open and explicitly supports for-profit technology adoption.",
-      priority: "High",
-      actionLabel: "Research Source",
-      sourceIds: ["local-digital-transformation", "iedc-incentives"],
-      applicantTypeRequired: "For-profit small business or Indiana technology company",
-      nocapsCanApplyDirectly: true,
-      partnerRole: false,
-    },
-    {
-      title: "Use Indiana SBDC, TechPoint, and Indy Chamber as referral sources",
-      lane: "Watchlist",
-      why: "These organizations are useful for advice, introductions, and program discovery, but they should not be treated as direct grant funders without a verified live program.",
-      nextAction: "Ask for referrals to current grants, pitch competitions, incentives, financing, procurement, or technical-assistance programs before saving an opportunity.",
-      priority: "High",
-      actionLabel: "Mark as Watchlist",
-      sourceIds: ["indiana-sbdc", "techpoint", "indy-chamber"],
-      applicantTypeRequired: "Referral or verified downstream program",
-      nocapsCanApplyDirectly: false,
-      partnerRole: false,
-      riskNotes: "Advisory organization only until a specific active funding, pitch, loan, incentive, or procurement program is verified.",
-    },
-    {
-      title: "Check startup accelerators and pitch competitions",
-      lane: "NoCapsAI Direct",
-      why: "Pitch and accelerator programs can fit software/startup growth better than generic nonprofit foundation grants.",
-      nextAction: "Verify source first, then only advance if GrantFlow is positioned as a software product with a clear startup narrative, traction plan, and use of funds.",
-      priority: "High",
-      actionLabel: "Verify Eligibility",
-      sourceIds: ["elevate-ventures"],
-      applicantTypeRequired: "Indiana startup, software company, or tech ecosystem participant",
-      nocapsCanApplyDirectly: true,
-      partnerRole: false,
-      riskNotes: "Do not assume a grant exists; verify whether the active program is a grant, investment, pitch competition, accelerator, or advisory support.",
-    },
-    {
-      title: "Treat SBIR/STTR and NSF Seed Fund as R&D watchlist",
-      lane: "Watchlist",
-      why: "Funding fit can be strong, but application effort and registration burden are high and deadlines should not be assumed from Scout strategy data.",
-      nextAction: "Verify source first; only advance after defining a clear R&D/product development plan, commercialization angle, SAM.gov/UEI readiness, and Project Pitch path.",
-      priority: "Medium",
-      actionLabel: "Mark as Watchlist",
-      sourceIds: ["sba-sbir", "nsf-seed-fund"],
-      applicantTypeRequired: "For-profit small business with R&D/product development plan",
-      nocapsCanApplyDirectly: true,
-      partnerRole: false,
-      riskNotes: "Watchlist unless there is a clear R&D/product development plan. Do not claim an open deadline until verified at the source.",
-    },
-    {
-      title: "Track government contracts and subcontracts separately from grants",
-      lane: "NoCapsAI Direct",
-      why: "Procurement can fund AI automation, software, websites, and workflow services without requiring nonprofit status.",
-      nextAction: "Verify SAM.gov, Indiana procurement, subcontracting, NAICS fit, registration requirements, and open solicitation status.",
-      priority: "High",
-      actionLabel: "Research Source",
-      sourceIds: ["government-contracting"],
-      applicantTypeRequired: "For-profit vendor, small business, subcontractor, or registered supplier",
-      nocapsCanApplyDirectly: true,
-      partnerRole: false,
-      riskNotes: "Treat as contracting, not grant funding. Confirm registrations and procurement rules before pursuing.",
-    },
-    {
-      title: "Move 501(c)(3)-only, government-only, and nonprofit-only opportunities to partner/client lane",
-      lane: "Partner/Client",
-      why: "These may still be useful, but NoCapsAI LLC should support an eligible applicant instead of being listed as lead applicant.",
-      nextAction: "Assign to an eligible nonprofit, public entity, school, or client; position NoCapsAI as grant writer, vendor, contractor, or technical partner.",
-      priority: "High",
-      actionLabel: "Verify Eligibility",
-      sourceIds: ["nonprofit-vendor", "grants-gov-biz"],
-      applicantTypeRequired: "501(c)(3), government/public entity, nonprofit, school, or eligible partner",
-      nocapsCanApplyDirectly: false,
-      partnerRole: true,
-      riskNotes: "Do not list NoCapsAI LLC as applicant unless the funder explicitly allows for-profit entities.",
-    },
-  ];
+  return report.sourceBuckets.slice(0,3).map(source => ({
+    title:`Check ${source.name}`, lane:"Watchlist", priority:"High", actionLabel:"Verify Eligibility",
+    why:source.fitReason,
+    nextAction:"Use live source discovery above, then check the program's applicant rules, location, scope and dates before saving an opportunity.",
+    sourceIds:[source.id], applicantTypeRequired:"Confirm in the official program announcement",
+    riskNotes:"This is a research source, not confirmation that the organization can apply.",
+  }));
 }
 
 function getMoveUrl(report: FundingScoutReport, move: RecommendedMove): string {
@@ -297,7 +195,7 @@ function getMoveUrl(report: FundingScoutReport, move: RecommendedMove): string {
     report.sourceBuckets[0];
   const meta = source ? CATEGORY_META[source.category] : null;
   const eligibilityTag =
-    move.lane === "NoCapsAI Direct"
+    move.lane === "Direct applicant"
       ? "DIRECT_NOCAPSAI_ELIGIBLE"
       : move.lane === "Partner/Client"
       ? "PARTNER_OR_CLIENT_ELIGIBLE"
@@ -315,7 +213,7 @@ function getMoveUrl(report: FundingScoutReport, move: RecommendedMove): string {
     searchTerm: source?.recommendedSearchTerms[0],
     eligibilityTag,
     applicationStatus: move.lane === "Watchlist" || move.lane === "Skip" ? "WATCHLIST" : "ELIGIBILITY_REVIEW",
-    applicantOrganization: move.lane === "NoCapsAI Direct" ? report.orgName : "",
+    applicantOrganization: move.lane === "Direct applicant" ? report.orgName : "",
     applicantTypeRequired: move.applicantTypeRequired,
     nocapsCanApplyDirectly:
       move.nocapsCanApplyDirectly == null ? undefined : String(move.nocapsCanApplyDirectly),

@@ -65,3 +65,8 @@ test("source coverage includes education, health, agriculture and arts without a
   assert.ok(selectPrivateSources("INDIVIDUAL", "IN").some(s => s.name.includes("Arts")));
   assert.ok(!selectPrivateSources("SMALL_BUSINESS", "OH").some(s => s.state === "IN"));
 });
+
+test("invitation-only calls never appear as open applications",()=>{
+ const result=assessSourceText("Applications are open. Current grants are available by invitation only.","grants");
+ assert.equal(result.status,"INVITATION_ONLY");
+});

@@ -84,12 +84,13 @@ test("ambiguous eligibility (no structured or explicit restriction) stays UNKNOW
   assert.notEqual(result.eligibilityStatus, "ELIGIBLE");
 });
 
-test("matching structured org type is treated as eligible", () => {
+test("matching applicant type alone never proves complete eligibility", () => {
   const opp = baseOpportunity({ orgTypesAllowed: ["NONPROFIT_501C3", "GOVERNMENT"] });
   const org = baseOrg({ orgType: "NONPROFIT_501C3" });
   const result = scoreOpportunityForOrganization(opp, org);
-  assert.equal(result.eligibilityStatus, "ELIGIBLE");
-  assert.equal(result.canApplyDirectly, "YES");
+  assert.equal(result.eligibilityStatus, "UNKNOWN_NEEDS_VERIFICATION");
+  assert.equal(result.canApplyDirectly, "LIKELY");
+  assert.ok(result.informationGaps.some(g => g.includes("program-specific")));
 });
 
 test("skeletal opportunity records score null with INSUFFICIENT confidence", () => {
