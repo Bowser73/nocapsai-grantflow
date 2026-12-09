@@ -98,7 +98,7 @@ export function GrantSearchBox({
 
       {live && query === initialQuery && applicant === initialApplicant && (
         <div className="flex flex-wrap items-center gap-3 mb-4" aria-live="polite">
-          <span className="text-sm">Federal source results {total ? offset + 1 : 0}–{Math.min(offset + 25, total)} of {total}</span>
+          <span className="text-sm">Federal source results {total > offset ? offset + 1 : 0}–{Math.min(offset + 25, total)} of {total}</span>
           <Button disabled={isLiveSearching || offset === 0} onClick={() => handleLiveSearch(Math.max(0, offset - 25))}>Previous results</Button>
           <Button disabled={isLiveSearching || offset + 25 >= total} onClick={() => handleLiveSearch(offset + 25)}>Next results</Button>
         </div>

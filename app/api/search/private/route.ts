@@ -83,6 +83,7 @@ export async function POST(req: NextRequest) {
   const selected = candidates.slice(0, 8);
   const programs = await Promise.all(selected.map(link => check({
     name: link.title, url: link.url, applicants: [],
+    directory: /other.*opportunities|funding directory/i.test(link.title),
     location: link.parent.location,
   })));
   results.push(...programs);

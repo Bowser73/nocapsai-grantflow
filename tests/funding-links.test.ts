@@ -23,3 +23,8 @@ test("quoted angle brackets in attributes cannot leak into labels or promote new
  const html = `<a href="/email-subscriptions.html" data-title="<h1>Funding Opportunities</h1>">Sign Up for Funding Alerts</a><a href="/grants/education" title="A > B">Education grants</a><a href="/our-grantees/">Our Grantees</a>`;
  assert.deepEqual(extractFundingLinks(html,"https://foundation.example/grants"),[{title:"Education grants",url:"https://foundation.example/grants/education"}]);
 });
+
+test("past awards, process pages and grantee stories are not discovered programs",()=>{
+ const html=`<a href="/grants/awarded-grants.html">Explore recent grants</a><a href="/grants/grant-process.html">Get started</a><a href="/grants/grantee-stories.html">Explore stories</a><a href="/grants/active-funding-opportunities/education.html">Education</a>`;
+ assert.deepEqual(extractFundingLinks(html,"https://foundation.example/grants"),[{title:"Education",url:"https://foundation.example/grants/active-funding-opportunities/education.html"}]);
+});

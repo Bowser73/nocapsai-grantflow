@@ -124,7 +124,7 @@ export default async function SearchPage(props: {
               Grants.gov
             </div>
             <p className="mt-1 text-xs text-green-700">
-              Live federal search runs only when you click Search federal grants.
+              Search federal grants, press Enter, or choose a topic to retrieve current federal listings.
             </p>
           </div>
           <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-3">
@@ -133,7 +133,7 @@ export default async function SearchPage(props: {
               Saved Library
             </div>
             <p className="mt-1 text-xs text-blue-700">
-              Regular search checks opportunities already saved in GrantFlow.
+              Search saved library checks records already retrieved or imported.
             </p>
           </div>
           <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3">

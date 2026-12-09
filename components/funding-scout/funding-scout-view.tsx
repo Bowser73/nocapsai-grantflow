@@ -181,7 +181,7 @@ const SOURCE_BADGE_CLASS: Record<SourceBucket["fundingMechanism"], string> = {
 
 function getRecommendedMoves(report: FundingScoutReport): RecommendedMove[] {
   return report.sourceBuckets.slice(0,3).map(source => ({
-    title:`Check ${source.name}`, lane:"Watchlist", priority:"High", actionLabel:"Verify Eligibility",
+    title:`Check ${source.name}`, lane:"Watchlist", priority:"Medium", actionLabel:"Verify Eligibility",
     why:source.fitReason,
     nextAction:"Use live source discovery above, then check the program's applicant rules, location, scope and dates before saving an opportunity.",
     sourceIds:[source.id], applicantTypeRequired:"Confirm in the official program announcement",
@@ -333,7 +333,7 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
                 <CardTitle>Recommended Next Moves</CardTitle>
               </div>
               <span className="text-xs text-gray-400 font-normal">
-                Ranked by eligibility, local/state fit, effort, funding fit, and watchlist risk
+                Research starting points selected by applicant type and state; not confirmed matches
               </span>
             </CardHeader>
             <div className="space-y-3">
@@ -438,7 +438,7 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
                 <CardTitle>Priority Search Terms</CardTitle>
               </div>
               <span className="text-xs text-gray-400 font-normal">
-                {report.searchStrategies.length} strategies ranked by priority
+                {report.searchStrategies.length} topics from your profile
               </span>
             </CardHeader>
             <div className="space-y-2">
@@ -474,9 +474,9 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
             <div className="flex items-center gap-2 mb-3">
               <ExternalLink size={16} className="text-brand-600" />
               <h3 className="text-base font-semibold text-gray-900">
-                Ranked Sources
+                Research Sources
               </h3>
-              <span className="text-xs text-gray-400">(A = highest priority)</span>
+              <span className="text-xs text-gray-400">(grouped by source type)</span>
             </div>
             <div className="mb-3 flex flex-wrap gap-2">
               {SOURCE_FILTERS.map((filter) => (
@@ -663,12 +663,12 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
           {/* ── Two-column: Project Angles + Do Not Chase ──────────────── */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
-            {/* Best Fit Project Angles */}
+            {/* Profile Topics to Explore */}
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <Lightbulb size={17} className="text-brand-600" />
-                  <CardTitle>Best Fit Project Angles</CardTitle>
+                  <CardTitle>Profile Topics to Explore</CardTitle>
                 </div>
               </CardHeader>
               <ul className="space-y-3">

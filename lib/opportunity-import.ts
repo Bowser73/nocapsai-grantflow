@@ -362,7 +362,7 @@ export function extractFundingLinks(html: string, base: string) {
       if (url.hostname !== origin.hostname || url.href === origin.href || !title || title.length > 220) continue;
       if (/\.(pdf|docx?|xlsx?|zip)$/i.test(url.pathname)) continue;
       if (/\b(donate|login|log in|privacy|contact|newsletter|grantees?|grant resources|sign up|funding alerts|subscribe|subscription)\b/i.test(title)) continue;
-      if (/email-subscriptions|newsletter|grantees|grant-resources/i.test(url.pathname)) continue;
+      if (/email-subscriptions|newsletter|grantee|grant-resources|awarded-grants|grant-process|stories|\/news\/|\/blog\//i.test(url.pathname)) continue;
       if (!/grant|funding|fellowship|scholarship|solicitation|opportunit/i.test(title + " " + url.pathname)) continue;
       links.set(url.href, {title, url: url.href});
     } catch { /* invalid/non-public links are not candidates */ }
