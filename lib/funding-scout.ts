@@ -1448,7 +1448,7 @@ function buildBusinessStrategies(
   org: OrgProfileSnapshot,
   kw: ExtractedKeywords
 ): SearchStrategy[] {
-  const { stateLabel } = kw;
+  const { stateLabel, cityLabel } = kw;
   const strategies: SearchStrategy[] = [];
 
   // 1 — Indiana small-business grants

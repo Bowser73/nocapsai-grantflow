@@ -147,7 +147,7 @@ export default async function GrantDetailPage({
     : null;
 
   const isBusinessOrg =
-    !!org && (org.orgType === "SMALL_BUSINESS" || org.orgType === "FOR_PROFIT");
+    !!org && org.orgType === "SMALL_BUSINESS";
 
   const orgSnapshot = org
     ? {

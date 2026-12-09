@@ -140,7 +140,7 @@ function resolveApplicantCodes(orgTypes: string[] | undefined): string[] | undef
     const mapped = ORG_TYPE_TO_APPLICANT_CODES[ot];
     if (mapped) mapped.forEach((c) => codes.add(c));
   }
-  return codes.size > 0 ? [...codes] : undefined;
+  return codes.size > 0 ? Array.from(codes) : undefined;
 }
 
 // ─── Main agent function ──────────────────────────────────────────────────────
