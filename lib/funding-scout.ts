@@ -333,7 +333,7 @@ const NONPROFIT_STATIC_BUCKETS: StaticBucket[] = [
     description:
       "Indiana nonprofit capacity-building and training source. Use it for nonprofit readiness, governance, fundraising, and referral research, not as a verified grant.",
     fitReason:
-      "Useful for Twizted Journeys capacity building, board readiness, fundraising systems, and nonprofit training needs.",
+      "Useful for nonprofit capacity building, board readiness, fundraising systems, and organizational development needs.",
     verificationNeeded: true,
   },
   {
@@ -354,7 +354,7 @@ const NONPROFIT_STATIC_BUCKETS: StaticBucket[] = [
     description:
       "Nonprofit technology support and software-discount source. Treat as nonprofit technology assistance, not as a verified grant opportunity.",
     fitReason:
-      "Relevant for Twizted Journeys technology capacity, resource access, QR-code outreach, website, data, and back-office tools.",
+      "Relevant for nonprofit technology capacity, software discounts, digital outreach, website, data, and back-office tools.",
     verificationNeeded: true,
   },
   {
@@ -410,14 +410,14 @@ const BUSINESS_STATIC_BUCKETS: StaticBucket[] = [
   },
   {
     id: "local-econ-dev",
-    name: "Rush County / Local Economic Development",
+    name: "Local / Regional Economic Development",
     category: "A",
-    categoryLabel: "Indiana / Local Business Sources",
+    categoryLabel: "Local Business Sources",
     url: "https://www.in.gov/ocra/",
     description:
-      "Local county and city economic development offices, chambers of commerce, utilities, banks, and community foundations near Rushville often run small grants, micro-grants, and technical-assistance programs. Indiana OCRA also supports rural community and small-business funding. Start here for closest-to-home money.",
+      "Local county and city economic development offices, chambers of commerce, utilities, banks, and community foundations often run small grants, micro-grants, and technical-assistance programs. State rural-community and small-business funding programs may also apply. Start here for closest-to-home money.",
     fitReason:
-      "Closest-to-home funding for a Rushville-based business — small local awards for software, equipment, websites, training, and marketing (Bucket 1).",
+      "Closest-to-home funding for a locally-based business — small local awards for software, equipment, websites, training, and marketing.",
     verificationNeeded: true,
   },
   {
@@ -532,13 +532,13 @@ const BUSINESS_REFINED_BUCKETS: StaticBucket[] = [
   },
   {
     id: "local-digital-transformation",
-    name: "Local Funding Research Lane: Rush County and Rural Indiana",
+    name: "Local Funding Research Lane: Local and Rural Funding",
     category: "B",
     categoryLabel: "B1. Local Funding Research",
     classification: "RESEARCH_LANE",
     fundingMechanism: "RESEARCH_SOURCE",
     badgeLabel: "Research Needed",
-    eligibilityLabel: "Potential Indiana for-profit small-business fit, but no current program confirmed",
+    eligibilityLabel: "Potential for-profit small-business fit, but no current program confirmed",
     deadlineStatus: "No application or funding program has been confirmed",
     canAddVerifiedOpportunity: false,
     researchActionLabel: "Research Current Programs",
@@ -546,9 +546,9 @@ const BUSINESS_REFINED_BUCKETS: StaticBucket[] = [
     verificationLabel: "Manual verification required",
     url: "https://www.in.gov/ocra/",
     description:
-      "Local, county, OCRA, chamber, utility, bank, and community foundation programs may support rural small-business websites, software, automation, training, and digital operations. No application or funding program has been confirmed; research current programs before treating any local organization as a funder.",
+      "Local, county, chamber, utility, bank, and community foundation programs may support small-business websites, software, automation, training, and digital operations. No application or funding program has been confirmed; research current programs before treating any local organization as a funder.",
     fitReason:
-      "Highest-priority lane for a rural Indiana AI/software company: close geography, practical digital transformation, and lower application burden than federal R&D.",
+      "High-priority lane for a locally-based small business: close geography, practical digital transformation, and lower application burden than federal R&D.",
     verificationNeeded: true,
   },
   {
@@ -611,7 +611,7 @@ const BUSINESS_REFINED_BUCKETS: StaticBucket[] = [
     description:
       "Indiana SBIR/STTR support and matching programs should be treated as official program sources until a specific open state support, matching, or assistance program is confirmed.",
     fitReason:
-      "Useful after NoCapsAI documents a genuine R&D/product-development project rather than ordinary consulting, website development, or automation services.",
+      "Useful after the organization documents a genuine R&D/product-development project rather than ordinary consulting, website development, or automation services.",
     verificationNeeded: true,
   },
   {
@@ -632,7 +632,7 @@ const BUSINESS_REFINED_BUCKETS: StaticBucket[] = [
     description:
       "Elevate Ventures runs Indiana startup capital, pitch, and entrepreneurial support programs. Verify the specific open program, stage fit, geography, and whether the opportunity is grant, investment, competition, or advisory support.",
     fitReason:
-      "Strong fit when GrantFlow AI is positioned as a software product or AI startup rather than general consulting services.",
+      "Strong fit when the organization is positioned as a software product or AI startup rather than general consulting services.",
     verificationNeeded: true,
   },
   {
@@ -706,7 +706,7 @@ const BUSINESS_REFINED_BUCKETS: StaticBucket[] = [
     classification: "CONTRACTING_OR_VENDOR_OPPORTUNITY",
     fundingMechanism: "VENDOR_OPPORTUNITY",
     badgeLabel: "Contract / Vendor Opportunity",
-    eligibilityLabel: "NoCapsAI as vendor/partner to an eligible nonprofit or public applicant",
+    eligibilityLabel: "Organization as vendor/partner to an eligible nonprofit or public applicant",
     deadlineStatus: "Verify client grant cycle or procurement deadline",
     canAddVerifiedOpportunity: false,
     researchActionLabel: "Research Current Programs",
@@ -1456,7 +1456,7 @@ function buildBusinessStrategies(
     term: `${stateLabel} small business grants`,
     priority: "high",
     categoryLabel: "Indiana / Small Business",
-    suggestedSources: ["Indiana SBDC", "IEDC", "Rush County / Local Economic Development"],
+    suggestedSources: ["Indiana SBDC", "IEDC", "Local / Regional Economic Development"],
   });
 
   // 2 — Indiana technical assistance programs
@@ -1523,16 +1523,16 @@ function buildBusinessStrategies(
 
   // 9 — Local county/city/chamber/utility/bank/foundation programs
   strategies.push({
-    term: "Rush County Rushville Indiana small business grant",
+    term: `${cityLabel ? cityLabel + " " : ""}${stateLabel} local small business grant`,
     priority: "medium",
     categoryLabel: "Local",
-    suggestedSources: ["Rush County / Local Economic Development", "Indiana SBDC"],
+    suggestedSources: ["Local / Regional Economic Development", "Indiana SBDC"],
   });
   strategies.push({
     term: "Indiana chamber of commerce small business grant",
     priority: "low",
     categoryLabel: "Local",
-    suggestedSources: ["Indy Chamber", "Rush County / Local Economic Development"],
+    suggestedSources: ["Indy Chamber", "Local / Regional Economic Development"],
   });
 
   // 10 — Export, digital growth, workforce, tech adoption, innovation vouchers
@@ -1580,19 +1580,19 @@ function buildBusinessStrategies(
       term: "Indiana rural small business digital transformation funding",
       priority: "high",
       categoryLabel: "Rural Digital Transformation",
-      suggestedSources: ["Local Funding Research Lane: Rush County and Rural Indiana", "Indiana SBDC", "IEDC"],
+      suggestedSources: ["Local Funding Research Lane: Local and Rural Funding", "Indiana SBDC", "IEDC"],
     },
     {
       term: "small business technology adoption program Indiana",
       priority: "high",
       categoryLabel: "Technology Adoption",
-      suggestedSources: ["Local Funding Research Lane: Rush County and Rural Indiana", "IEDC", "Indiana SBDC"],
+      suggestedSources: ["Local Funding Research Lane: Local and Rural Funding", "IEDC", "Indiana SBDC"],
     },
     {
       term: "rural business automation funding",
       priority: "high",
       categoryLabel: "Rural Automation",
-      suggestedSources: ["Local Funding Research Lane: Rush County and Rural Indiana", "Indiana SBDC"],
+      suggestedSources: ["Local Funding Research Lane: Local and Rural Funding", "Indiana SBDC"],
     },
     {
       term: "Indiana AI startup accelerator",

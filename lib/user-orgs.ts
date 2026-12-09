@@ -1,4 +1,5 @@
 import prisma from "@/lib/db/prisma";
+import { isDatabaseConnectionError } from "@/lib/db/errors";
 
 export interface OrgSummary {
   id: string;
@@ -13,20 +14,33 @@ export interface OrgSummary {
  * Deduplicates by id.
  */
 export async function getUserOrgs(userId: string): Promise<OrgSummary[]> {
-  const orgs = await prisma.organization.findMany({
-    where: {
-      OR: [
-        { users: { some: { id: userId } } },
-        { createdByUserId: userId },
-      ],
-    },
-    select: {
-      id: true,
-      name: true,
-      orgType: true,
-    },
-    orderBy: { name: "asc" },
-  });
+  let orgs: OrgSummary[];
+
+  try {
+    orgs = await prisma.organization.findMany({
+      where: {
+        OR: [
+          { users: { some: { id: userId } } },
+          { createdByUserId: userId },
+        ],
+      },
+      select: {
+        id: true,
+        name: true,
+        orgType: true,
+      },
+      orderBy: { name: "asc" },
+    });
+  } catch (error) {
+    if (isDatabaseConnectionError(error)) {
+      console.error(
+        "[getUserOrgs] Database unavailable while loading organizations:",
+        error instanceof Error ? error.message : String(error)
+      );
+      return [];
+    }
+    throw error;
+  }
 
   // Deduplicate (org could satisfy both OR branches)
   const seen = new Set<string>();

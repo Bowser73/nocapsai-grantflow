@@ -19,7 +19,6 @@ import {
   type OpportunityEvaluation,
   type ReadinessChecklist,
 } from "@/lib/opportunity-evaluation";
-import { detectNoCapsAI } from "@/lib/agents/grant-context";
 import {
   ExternalLink, Calendar, DollarSign, MapPin, FileText,
   CheckCircle, XCircle, AlertCircle, Sparkles, ArrowRight, Target, ClipboardList
@@ -134,7 +133,7 @@ export default async function GrantDetailPage({
     nocapsCanApplyDirectly: workflow.nocapsCanApplyDirectly,
   });
 
-  // NoCapsAI / small-business fit evaluation (deterministic; no fabrication).
+  // Small-business fit evaluation (deterministic; no fabrication).
   // Only shown for business profiles; nonprofit profiles are unaffected.
   const org = session.user.organizationId
     ? await prisma.organization.findUnique({
@@ -148,7 +147,7 @@ export default async function GrantDetailPage({
     : null;
 
   const isBusinessOrg =
-    !!org && (detectNoCapsAI(org.name) || org.orgType === "SMALL_BUSINESS");
+    !!org && (org.orgType === "SMALL_BUSINESS" || org.orgType === "FOR_PROFIT");
 
   const orgSnapshot = org
     ? {
@@ -406,10 +405,10 @@ export default async function GrantDetailPage({
             <EvalRow label="Required applicant type">
               {workflow.applicantTypeRequired || "Not specified"}
             </EvalRow>
-            <EvalRow label="NoCapsAI can apply directly">
+            <EvalRow label="Can apply directly">
               {workflow.nocapsCanApplyDirectly == null ? "Unknown" : workflow.nocapsCanApplyDirectly ? "Yes" : "No"}
             </EvalRow>
-            <EvalRow label="NoCapsAI partner/vendor role">
+            <EvalRow label="Partner/vendor role">
               {workflow.nocapsCanParticipateAsPartner ? "Yes" : "No / unknown"}
             </EvalRow>
             <EvalRow label="Partner/client">

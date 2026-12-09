@@ -21,6 +21,7 @@ import { ProfileSwitcher } from "@/components/ui/profile-switcher";
 import type { OrgSummary } from "@/lib/user-orgs";
 
 const navItems = [
+  { label: "My Grant Agent", href: "/grant-agent", icon: Sparkles },
   {
     label: "Dashboard",
     href: "/dashboard",

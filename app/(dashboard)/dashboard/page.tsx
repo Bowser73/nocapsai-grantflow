@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/db/prisma";
+import { isDatabaseConnectionError } from "@/lib/db/errors";
 import { Topbar } from "@/components/ui/topbar";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/badge";
@@ -33,33 +34,32 @@ import type { ApplicationStatus } from "@prisma/client";
 
 export const metadata = { title: "Dashboard" };
 
-export default async function DashboardPage() {
-  const session = await auth();
-  if (!session?.user?.organizationId) {
-    // No org yet — prompt to create one
-    return (
+function DatabaseUnavailableState({ userName }: { userName?: string }) {
+  return (
+    <div>
+      <Topbar title="Dashboard" userName={userName} />
       <div className="p-6">
-        <Topbar title="Dashboard" userName={session?.user?.name ?? undefined} />
-        <div className="flex flex-col items-center justify-center mt-24 text-center">
-          <div className="w-16 h-16 bg-brand-100 rounded-2xl flex items-center justify-center mb-4">
-            <Building2 className="w-8 h-8 text-brand-600" />
+        <div className="rounded-lg border border-amber-200 bg-amber-50 px-5 py-4">
+          <div className="flex items-start gap-3">
+            <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-600" />
+            <div>
+              <h2 className="text-sm font-semibold text-amber-900">
+                Database connection unavailable
+              </h2>
+              <p className="mt-1 max-w-2xl text-sm leading-6 text-amber-800">
+                GrantFlow AI is running, but it cannot reach the configured database right now.
+                Check the database connection settings or network access, then refresh this page.
+              </p>
+            </div>
           </div>
-          <h2 className="text-xl font-semibold text-gray-900 mb-2">Set up your organization</h2>
-          <p className="text-sm text-gray-500 max-w-sm mb-6">
-            Link your account to your organization so GrantFlow AI can find and personalize grants for you.
-          </p>
-          <Link href="/onboarding">
-            <Button icon={<Plus size={16} />}>Set Up Organization</Button>
-          </Link>
         </div>
       </div>
-    );
-  }
+    </div>
+  );
+}
 
-  const orgId = session.user.organizationId;
-
-  // Load dashboard data
-  const [org, applications, totalFunding, opportunities] = await Promise.all([
+async function getDashboardData(orgId: string) {
+  return Promise.all([
     prisma.organization.findUnique({
       where: { id: orgId },
       select: { name: true, profileCompleteness: true },
@@ -103,6 +103,52 @@ export default async function DashboardPage() {
       take: 40,
     }),
   ]);
+}
+
+export default async function DashboardPage() {
+  const session = await auth();
+  if (!session?.user?.organizationId) {
+    // No org yet — prompt to create one
+    return (
+      <div className="p-6">
+        <Topbar title="Dashboard" userName={session?.user?.name ?? undefined} />
+        <div className="flex flex-col items-center justify-center mt-24 text-center">
+          <div className="w-16 h-16 bg-brand-100 rounded-2xl flex items-center justify-center mb-4">
+            <Building2 className="w-8 h-8 text-brand-600" />
+          </div>
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Set up your organization</h2>
+          <p className="text-sm text-gray-500 max-w-sm mb-6">
+            Link your account to your organization so GrantFlow AI can find and personalize grants for you.
+          </p>
+          <Link href="/onboarding">
+            <Button icon={<Plus size={16} />}>Set Up Organization</Button>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  const orgId = session.user.organizationId;
+
+  // Load dashboard data
+  let dashboardData: Awaited<ReturnType<typeof getDashboardData>>;
+
+  try {
+    dashboardData = await getDashboardData(orgId);
+  } catch (error) {
+    if (isDatabaseConnectionError(error)) {
+      console.error(
+        "[DashboardPage] Database unavailable while loading dashboard:",
+        error instanceof Error ? error.message : String(error)
+      );
+      return (
+        <DatabaseUnavailableState userName={session.user.name ?? undefined} />
+      );
+    }
+    throw error;
+  }
+
+  const [org, applications, totalFunding, opportunities] = dashboardData;
 
   // Status counts
   const statusCounts: Partial<Record<ApplicationStatus, number>> = {};
@@ -218,7 +264,7 @@ export default async function DashboardPage() {
             <div>
               <h2 className="text-sm font-bold text-gray-900">Grant Workflows</h2>
               <p className="text-xs text-gray-500 mt-0.5">
-                Direct NoCapsAI grants are separated from partner/client opportunities.
+                Direct organization grants are separated from partner/client opportunities.
               </p>
             </div>
             <Link href="/opportunities/new">

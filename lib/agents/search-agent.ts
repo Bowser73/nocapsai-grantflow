@@ -5,7 +5,7 @@
  * the GrantOpportunity table. Safe to run concurrently with seeded data —
  * deduplication is by externalId (Grants.gov numeric ID).
  *
- * API docs: https://apply07.grants.gov/grantsws/rest/opportunities/search/
+ * API docs: https://api.grants.gov/v1/api/search2
  */
 
 import prisma from "@/lib/db/prisma";
@@ -116,6 +116,33 @@ function safeDesc(text: string | undefined): string {
   return text.slice(0, 2000);
 }
 
+// ─── Org type → Grants.gov applicant type code mapping ───────────────────────
+
+const ORG_TYPE_TO_APPLICANT_CODES: Record<string, string[]> = {
+  NONPROFIT_501C3:   ["12", "13", "25"],
+  SMALL_BUSINESS:    ["22", "23"],
+  SCHOOL_K12:        ["05"],
+  HIGHER_EDUCATION:  ["06", "20"],
+  GOVERNMENT:        ["00", "01", "02", "04"],
+  TRIBAL:            ["07", "11"],
+  COMMUNITY_GROUP:   ["12", "13", "25"],
+  INDIVIDUAL:        ["21"],
+};
+
+// Categories strongly associated with non-software domains; used to deprioritize
+// (not remove) results that have zero overlap with the requested applicant type.
+const SPECIALIZED_CATEGORIES = new Set(["EN", "AG", "NR", "ACA"]);
+
+function resolveApplicantCodes(orgTypes: string[] | undefined): string[] | undefined {
+  if (!orgTypes?.length) return undefined;
+  const codes = new Set<string>();
+  for (const ot of orgTypes) {
+    const mapped = ORG_TYPE_TO_APPLICANT_CODES[ot];
+    if (mapped) mapped.forEach((c) => codes.add(c));
+  }
+  return codes.size > 0 ? [...codes] : undefined;
+}
+
 // ─── Main agent function ──────────────────────────────────────────────────────
 
 export async function runSearchAgent(
@@ -138,12 +165,15 @@ export async function runSearchAgent(
       ...(apiKey ? { "Grants-Api-Key": apiKey } : {}),
     };
 
-    // Build request body
-    const body = {
+    const applicantCodes = resolveApplicantCodes(input.filters?.orgTypes);
+
+    // Build request body — fetch more rows so post-filter still returns useful results
+    const body: Record<string, unknown> = {
       keyword: input.query || "nonprofit community",
       oppStatuses: "posted",
-      rows: 25,
+      rows: 50,
       sortBy: "openDate|desc",
+      ...(applicantCodes ? { applicantTypes: applicantCodes } : {}),
       ...(input.filters?.awardMin != null
         ? { awardCeilingFrom: input.filters.awardMin }
         : {}),
@@ -160,7 +190,7 @@ export async function runSearchAgent(
     };
 
     const res = await fetch(
-      "https://apply07.grants.gov/grantsws/rest/opportunities/search/",
+      "https://api.grants.gov/v1/api/search2",
       {
         method: "POST",
         headers,
@@ -173,13 +203,33 @@ export async function runSearchAgent(
       throw new Error(`Grants.gov API error: ${res.status} ${res.statusText}`);
     }
 
-    const data = (await res.json()) as GrantsGovResponse;
-    const hits = data.oppHits ?? [];
+    const envelope = (await res.json()) as { errorcode?: number; data?: GrantsGovResponse };
+    if (envelope.errorcode !== 0 || !Array.isArray(envelope.data?.oppHits)) {
+      throw new Error("Grants.gov returned an invalid search response.");
+    }
+    const data = envelope.data;
+    const hits = data.oppHits;
+
+    // ── Post-fetch relevance filter ──────────────────────────────────────────
+    // When org types were requested, deprioritize hits whose funding categories
+    // are specialized domains with no applicant-type overlap. Keep all 99-code
+    // (unrestricted) grants and anything matching the requested types.
+    const filteredHits = applicantCodes
+      ? hits.filter((hit) => {
+          const cats = hit.fundingCategories ?? [];
+          const types = hit.applicantTypes ?? [];
+          // Keep if unrestricted or matches requested org types
+          if (types.includes("99") || types.some((t) => applicantCodes.includes(t))) return true;
+          // Keep if no funding category or category is not in specialized set
+          if (!cats.length || !cats.every((c) => SPECIALIZED_CATEGORIES.has(c))) return true;
+          return false;
+        })
+      : hits;
 
     // ── Upsert each hit into GrantOpportunity ────────────────────────────────
     const results: GrantOpportunityResult[] = [];
 
-    for (const hit of hits) {
+    for (const hit of filteredHits.slice(0, 25)) {
       const deadline = parseGrantsGovDate(hit.closeDate);
       const category = mapCategory(hit.fundingCategories);
       const eligibleOrgTypes = mapApplicantTypes(hit.applicantTypes);
@@ -246,6 +296,10 @@ export async function runSearchAgent(
       totalTokens: 0,
     });
 
+    const filteredNote = applicantCodes && filteredHits.length < hits.length
+      ? ` (${hits.length - filteredHits.length} results in unrelated funding categories were excluded)`
+      : "";
+
     return {
       opportunities: results,
       totalFound: data.hitCount,
@@ -255,7 +309,7 @@ export async function runSearchAgent(
           name: "Grants.gov",
           type: "FEDERAL",
           status: "searched",
-          message: "Federal Grants.gov opportunities were searched.",
+          message: `Federal Grants.gov opportunities were searched.${filteredNote}`,
         },
         {
           name: "Local, community, corporate, and private foundations",

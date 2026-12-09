@@ -35,6 +35,9 @@ export const authConfig = {
       const isAuthPage = nextUrl.pathname.startsWith("/auth");
       const isApiAuthRoute = nextUrl.pathname.startsWith("/api/auth");
 
+      // This exact read-only endpoint authenticates its own scoped bearer token.
+      if (nextUrl.pathname === "/api/integrations/command-center") return true;
+
       // Always allow auth API routes
       if (isApiAuthRoute) return true;
 
