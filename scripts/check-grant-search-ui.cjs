@@ -105,15 +105,28 @@ async function main() {
   await render(GrantSearchBox, { initialQuery: 'technology', profile: { name: 'NoCapsAI', orgType: 'SMALL_BUSINESS', missionStatement: 'AI and automation technology' }, initialApplicant: 'business' });
   await click('Search current opportunities');
   assert.ok(container.textContent.includes('Artificial intelligence innovation'));
-  assert.equal(container.textContent.includes('Clinical vision research'), false);
-  assert.equal(container.textContent.includes('Youth sports'), false);
+  assert.equal(container.textContent.includes('Clinical vision research'), true);
+  assert.equal(container.textContent.includes('Youth sports'), true);
   assert.ok(container.textContent.includes('1 loaded results have a direct title-topic connection'));
   await act(async () => container.querySelector('input[type=checkbox]').click());
-  assert.ok(container.textContent.includes('Clinical vision research'));
-  assert.ok(container.textContent.includes('Specialized medical research'));
-  console.log('PASS Profile screening hides unrelated awards by default and explains expanded results');
+  assert.equal(container.textContent.includes('Clinical vision research'), false);
+  assert.equal(container.textContent.includes('Youth sports'), false);
+  console.log('PASS Manual search preserves all source keyword results; profile-only screening is opt-in');
+  for (const [topic, applicant, title] of [
+    ['education', 'school', 'School literacy and classroom learning'],
+    ['food assistance', 'nonprofit', 'Community food assistance'],
+    ['agriculture', 'all', 'Agriculture conservation support'],
+  ]) {
+    respond = q => ok(result(q, [{ ...item('300'), title, description: title }]));
+    await render(GrantSearchBox, { initialQuery: topic, initialApplicant: applicant, autoSearch: true, profile: { name: 'Technology company', orgType: 'SMALL_BUSINESS', missionStatement: 'AI software' } });
+    assert.equal(calls.at(-1).body.query, topic);
+    assert.equal(calls.at(-1).body.applicant, applicant);
+    assert.ok(container.textContent.includes(title), 'Different saved profile must not hide explicit search results');
+    assert.equal(container.querySelector('input[type=checkbox]').checked, false);
+  }
+  console.log('PASS School, nonprofit food assistance and agriculture searches retain requested topics despite a technology profile');
   await act(async () => root.unmount());
   dom.window.close();
-  console.log('7 interactive DOM regression checks passed. No real login, database or external API called.');
+  console.log('8 interactive DOM regression checks passed. No real login, database or external API called.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

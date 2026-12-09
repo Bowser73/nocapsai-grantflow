@@ -8,7 +8,7 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import prisma from "@/lib/db/prisma";
 import { Search, ExternalLink, ArrowRight, Info, Zap } from "lucide-react";
 import Link from "next/link";
-import { librarySearchWhere, applicantFilterForOrg } from "@/lib/search/query";
+import { librarySearchWhere } from "@/lib/search/query";
 import { scoutTopics } from "@/lib/search/scout-topics";
 import { FundingDiscovery } from "@/components/funding-discovery/funding-discovery";
 import { GrantSearchBox } from "@/components/search/grant-search-box";
@@ -33,8 +33,8 @@ export default async function SearchPage(
     <div>
       <Topbar title="Grant Search" userName={session.user.name ?? undefined} />
       <div className="p-6 max-w-5xl mx-auto">
+        <GrantSearchBox profile={org ?? undefined} suggestions={org ? scoutTopics(org) : undefined} initialQuery={query} initialApplicant="all" autoSearch={!!query.trim()} />
         {org && <FundingDiscovery organizationKey={org.name} state={org.state} initialQuery={query} />}
-        <GrantSearchBox profile={org ?? undefined} suggestions={org ? scoutTopics(org) : undefined} initialQuery={query} initialApplicant={applicantFilterForOrg(org?.orgType)} autoSearch={!!query.trim()} />
       </div>
     </div>
   );
@@ -63,7 +63,7 @@ export default async function SearchPage(
     <div>
       <Topbar title="Grant Search" userName={session.user.name ?? undefined} />
       <div className="p-6 max-w-5xl mx-auto space-y-5">
-        <GrantSearchBox profile={org ?? undefined} suggestions={org ? scoutTopics(org) : undefined} initialQuery={query} initialApplicant={applicantFilterForOrg(org?.orgType)} />
+        <GrantSearchBox profile={org ?? undefined} suggestions={org ? scoutTopics(org) : undefined} initialQuery={query} initialApplicant="all" />
 
         {/* Data quality notice */}
         <div className="flex items-start gap-2 bg-blue-50 border border-blue-100 rounded-md px-4 py-3 text-sm text-blue-800">

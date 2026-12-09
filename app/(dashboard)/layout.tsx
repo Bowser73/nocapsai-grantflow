@@ -24,13 +24,13 @@ export default async function DashboardLayout({
     : 0;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
+    <div className="flex flex-col md:flex-row h-dvh overflow-hidden bg-gray-50">
       <Sidebar
         orgs={orgs}
         activeOrgId={session.user.organizationId}
         unreadNotifications={unreadNotifications}
       />
-      <main className="flex-1 overflow-y-auto">{children}</main>
+      <main className="min-w-0 min-h-0 flex-1 overflow-y-auto">{children}</main>
     </div>
   );
 }

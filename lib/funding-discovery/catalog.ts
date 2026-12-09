@@ -59,7 +59,7 @@ export const PROGRAMS: FundingProgram[] = [
     sourceUrl: "https://apply.elevateventures.com/", additionalSource: "https://elevateventures.com/resource/pre-seed-fund/", amount: "Pre-seed program describes $20,000–$100,000; not a grant", cost: "Investment may involve a convertible note, interest and future dilution. Review actual terms.",
     summary: "Indiana investment route for an innovation-led, high-growth company. A scalable software product is a different case from general consulting services.",
     requirements: ["Indiana headquarters, 500 or fewer employees, high-growth business model.", "Pre-seed review requires sponsorship, a pitch and evidence for a large addressable market.", "Confirm willingness to accept investment terms and whether the product is ready."],
-    nextAction: "Assess GrantFlow as a scalable product; prepare traction, market, use-of-capital and investor-readiness evidence before applying.",
+    nextAction: "Assess your product as a scalable business; prepare traction, market, use-of-capital and investor-readiness evidence before applying.",
     keywords: ["Indiana", "startup", "AI", "software", "technology", "venture", "investment", "pitch", "product", "capital"],
     schedule: "intake", timing: "Investment submission form is published; no deadline shown. Investment is not guaranteed.",
     evidence: ["apply for investment", "headquartered in indiana", "high-growth"],

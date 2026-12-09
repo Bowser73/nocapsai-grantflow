@@ -31,3 +31,15 @@ Maintenance requires reviewing provider rules, dates and evidence before extendi
 ## Verification
 
 Automated checks cover broad business eligibility, natural-language queries, local geography, nonprofit mismatches, conditional project requirements, prior applications, deadline boundaries, stale review expiry, source outages/changed content, grant-only filtering, open-window filtering, manual query reset, retained results after errors and organization-change clearing. Existing federal-search and Scout regressions remain required. Deployed signed-in validation is recorded after preview deployment.
+
+## Multi-customer search correction — December 9
+
+Owner clarified that GrantFlow serves schools, nonprofits, businesses and other applicants, not only NoCapsAI. Manual federal search now preserves provider ordering and displays all source keyword results by default. Profile-topic filtering is opt-in. The main search defaults to all applicant types; school districts, universities, government and tribal options are available. Scout still derives suggested topics from the active profile, now including education, agriculture, environment and arts.
+
+The local/private catalog remains explicitly limited. Subject terms must all match catalog text; location words cannot substitute unrelated programs for a requested subject. No results means no catalog coverage, not no funding in existence. A same-query link continues into federal search. General search appears before the catalog so seven cards cannot bury the search form. Removed GrantFlow-specific instructions from shared program text.
+
+A 390px browser inspection exposed an existing fixed sidebar squeezing content. Added a collapsible mobile menu and full-width mobile content. Desktop navigation is preserved.
+
+Verification: regression scenarios cover school education, nonprofit food assistance and agriculture while a technology profile is selected; local queries test that Indiana/Rushville does not cause unrelated business programs to match education, food assistance or fisheries. Mobile and deployed cross-sector checks are recorded in the PR after deployment.
+
+Remaining coverage limitation: this seven-program catalog is not a nationwide multi-sector private-grant index. Foundation Finder contains foundation records, not verified open applications. Do not advertise universal or exhaustive local/private search based on this implementation.

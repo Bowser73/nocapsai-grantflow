@@ -5,6 +5,10 @@ export function scoutTopics(org: OrgProfileSnapshot): string[] {
   const profile = [org.missionStatement, org.programsServices, org.targetPopulation].join(" ").toLowerCase();
   const topics: string[] = [];
   const rules: [RegExp, string][] = [
+    [/school|education|classroom|literacy|student/, "education"],
+    [/agricultur|farm/, "agriculture"],
+    [/environment|conservation|climate/, "environment"],
+    [/arts|music|museum|culture/, "arts"],
     [/opioid|substance|addiction|recovery/, "substance use prevention"],
     [/suicide/, "suicide prevention"],
     [/mental|behavioral|grief/, "mental health"],

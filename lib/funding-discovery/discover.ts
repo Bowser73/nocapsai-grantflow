@@ -61,7 +61,7 @@ export function fitProgram(program: FundingProgram, org: OrgProfileSnapshot) {
     if (/software|\bai\b|app|automation|technology/i.test(profileText)) reasons.push("Your profile describes technology development, relevant to eligible technical projects.");
     else { if (fit !== "Profile mismatch") fit = "Conditional project fit"; gaps.push("Identify a specific eligible technical project first."); }
     gaps.push("The project must use expertise outside your company; internal development and marketing are not covered.");
-  } else reasons.push("Broad business-growth eligibility can fit a service/software business without a matching grant-title keyword.");
+  } else reasons.push("Broad business-growth eligibility may apply across industries; confirm the proposed use of funds.");
   gaps.push("Confirm all remaining provider rules and your proposed use of funds. This is not an eligibility approval.");
   return { fit, reasons, gaps };
 }
@@ -82,7 +82,10 @@ export function matchesQuery(result: ProgramResult, query: string, state?: strin
   const p = result.program;
   const haystack = [p.name, p.provider, p.summary, p.scope, ...p.keywords,
     ...(["US", "Worldwide"].includes(p.scope) && /^(in|indiana)$/i.test(state ?? "") ? ["Indiana", "Rushville"] : [])].join(" ").toLowerCase();
-  return !terms.length || terms.some(term => new RegExp(`\\b${term}\\b`, "i").test(haystack));
+  // A location term must not make an unrelated subject match every program.
+  const subjects = terms.filter(t => !["indiana", "rushville", "county", "us", "usa"].includes(t));
+  const matchTerms = subjects.length ? subjects : terms;
+  return !matchTerms.length || matchTerms.every(term => new RegExp(`\\b${term}\\b`, "i").test(haystack));
 }
 
 export function visiblePageText(html: string) {

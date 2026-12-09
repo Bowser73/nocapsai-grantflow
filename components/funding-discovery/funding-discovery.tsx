@@ -39,15 +39,15 @@ export function FundingDiscovery({ organizationKey, state, initialQuery = "" }: 
   return <section aria-label="Local and private funding" className="space-y-4 mb-8">
     <div className="rounded-xl border border-brand-200 bg-white p-5 space-y-3">
       <h2 className="text-xl font-semibold">Local & private funding for {data?.organization ?? organizationKey}</h2>
-      <p className="text-sm text-gray-600">Search reviewed programs beyond Grants.gov. Broad business eligibility matters here—not just whether “AI” appears in a title.</p>
+      <p className="text-sm text-gray-600">Search this limited catalog of reviewed programs. Your topic filters the catalog; your profile explains possible eligibility separately.</p>
       <form onSubmit={e => { e.preventDefault(); setQuery(draft); }} className="flex flex-col sm:flex-row gap-2">
         <label className="flex-1 text-sm font-medium">Local or private funding topic
-          <input type="search" value={draft} maxLength={240} onChange={e => setDraft(e.target.value)} placeholder="Try Indiana, software, business growth, or a program name" className="block w-full rounded-lg border border-gray-300 px-3 py-2 mt-1" />
+          <input type="search" value={draft} maxLength={240} onChange={e => setDraft(e.target.value)} placeholder="Enter a project topic, location, or program name" className="block w-full rounded-lg border border-gray-300 px-3 py-2 mt-1" />
         </label>
         <Button type="submit" className="sm:self-end">Search local & private</Button>
       </form>
       <div className="flex flex-wrap gap-2">
-        {["All profile leads", "Indiana", "technology", "business growth", "accessibility"].map(topic => <button key={topic} type="button" className="text-xs rounded-full border px-3 py-2 hover:bg-brand-50" onClick={() => { const q = topic === "All profile leads" ? "" : topic; setDraft(q); setQuery(q); }}>{topic}</button>)}
+        {["All profile leads", "education", "community", "technology", "business growth", "accessibility"].map(topic => <button key={topic} type="button" className="text-xs rounded-full border px-3 py-2 hover:bg-brand-50" onClick={() => { const q = topic === "All profile leads" ? "" : topic; setDraft(q); setQuery(q); }}>{topic}</button>)}
       </div>
       <div className="flex flex-col sm:flex-row gap-3 text-sm">
         <label>Funding type<select aria-label="Funding type" value={kind} onChange={e => setKind(e.target.value)} className="block border rounded-lg px-2 py-2 mt-1">
@@ -66,7 +66,7 @@ export function FundingDiscovery({ organizationKey, state, initialQuery = "" }: 
     {data && <>
       <p aria-live="polite" className="text-sm font-semibold">{results.length} local/private programs shown · Rules reviewed {data.reviewedOn} · Source check {new Date(data.checkedAt).toLocaleString()}</p>
       <p className="text-xs text-gray-600">A fit explanation is not approval. “Evidence present” means reviewed page markers remain visible, not that every term was independently recertified. Unknown conditions stay visible. Open labels expire after the review window.</p>
-      {results.length === 0 && <div className="rounded-lg border p-4"><p>No programs in this reviewed catalog match those filters. This is not proof no funding exists.</p><button className="underline mt-2" onClick={() => {setDraft("");setQuery("");setKind("all");setScope("all");setOpenOnly(false);}}>Reset funding filters</button></div>}
+      {results.length === 0 && <div className="rounded-lg border p-4"><p>No programs in this reviewed catalog match those filters. This is not proof no funding exists. This catalog currently focuses on U.S. small-business and Indiana programs, plus a worldwide accessibility program; it does not cover all schools, nonprofits, or regions.</p><Link className="block underline mt-2" href={`/search?q=${encodeURIComponent(query)}`}>Search this topic in current federal opportunities</Link><button className="underline mt-2" onClick={() => {setDraft("");setQuery("");setKind("all");setScope("all");setOpenOnly(false);}}>Reset funding filters</button></div>}
       {results.map(r => <article key={r.program.id} className="rounded-xl border border-gray-200 bg-white p-5 space-y-3" aria-label={r.program.name}>
         <div className="flex gap-2 flex-wrap text-xs font-semibold">
           <span className="rounded-full bg-brand-50 px-2 py-1">{r.program.kind}</span>

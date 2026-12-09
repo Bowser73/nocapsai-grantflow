@@ -21,7 +21,7 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
   initialApplicant?: ApplicantFilter;
   autoSearch?: boolean;
 }) {
-  const [showOtherResults, setShowOtherResults] = useState(false);
+  const [showOtherResults, setShowOtherResults] = useState(true);
   const [query, setQuery] = useState(initialQuery);
   const [applicant, setApplicant] = useState<ApplicantFilter>(initialApplicant);
   const [running, setRunning] = useState(false);
@@ -59,7 +59,7 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
   }, []);
 
   useEffect(() => {
-    setShowOtherResults(false);
+    setShowOtherResults(true);
     setQuery(initialQuery);
     setApplicant(initialApplicant);
     setResult(null);
@@ -69,8 +69,7 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
     return () => { request.current?.abort(); };
   }, [initialQuery, initialApplicant, autoSearch, search]);
 
-  const assessed = (result?.opportunities ?? []).map(item => ({ item, relevance: profile ? profileRelevance(item, profile) : null }))
-    .sort((a, b) => (b.relevance?.rank ?? 0) - (a.relevance?.rank ?? 0));
+  const assessed = (result?.opportunities ?? []).map(item => ({ item, relevance: profile ? profileRelevance(item, profile) : null }));
   const relevant = assessed.filter(row => !row.relevance || row.relevance.rank >= 2);
   const displayed = showOtherResults ? assessed : relevant;
 
@@ -80,11 +79,11 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
         <h2 className="text-base font-semibold text-gray-900">Find current federal opportunities</h2>
         <p className="text-sm text-gray-600 mt-1 mb-4">
           Search Grants.gov now. Results include posted and forecast opportunities; a keyword match is not confirmation of eligibility.
-          Local and private funders are in <Link className="underline" href="/foundations">Foundation Search</Link>.
+          Local/private program coverage is listed separately below. <Link className="underline" href="/foundations">Foundation Finder</Link> searches foundation records, not open grant announcements.
         </p>
         {profile && <div className="mb-4 rounded-lg bg-brand-50 p-3 text-sm">
           <p className="font-semibold">Searching for {profile.name}</p>
-          <p>Profile topics: {scoutTopics(profile).join(", ")}. Applicant filter starts from your organization type.</p>
+          <p>Profile topics: {scoutTopics(profile).join(", ")}. Your entered topic controls the search. Profile notes do not hide results unless you select the profile-only filter.</p>
           <p>Service area: {[profile.geographicArea, profile.state].filter(Boolean).join(" · ") || "Not recorded"}. Location eligibility still needs verification in each announcement.</p>
         </div>}
         <form onSubmit={event => { event.preventDefault(); void search(query, applicant); }} className="space-y-3">
@@ -132,8 +131,8 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
         </div>}
         {profile && <div className="rounded-lg border p-3 text-sm space-y-2">
           <p>{relevant.length} loaded results have a direct title-topic connection to your profile. These are leads, not confirmed eligibility matches.</p>
-          {relevant.length === 0 && result.totalFound > 0 && <p>No strong profile-topic leads in the loaded results. Try another profile topic or load more; unrelated grants are not recommendations for your organization.</p>}
-          <label className="flex gap-2 items-center"><input type="checkbox" checked={showOtherResults} onChange={event => setShowOtherResults(event.target.checked)} />Show broad or unverified keyword results ({assessed.length - relevant.length})</label>
+          {relevant.length === 0 && result.totalFound > 0 && <p>These keyword results differ from your saved profile topics. You can still explore them or update your profile for a new project.</p>}
+          <label className="flex gap-2 items-center"><input type="checkbox" checked={!showOtherResults} onChange={event => setShowOtherResults(!event.target.checked)} />Only show direct profile-topic connections ({relevant.length})</label>
         </div>}
         {displayed.map(({item, relevance}) => <article key={item.externalId} className="border border-gray-200 bg-white rounded-xl p-5 space-y-3">
           <div className="flex flex-wrap gap-2 text-xs">

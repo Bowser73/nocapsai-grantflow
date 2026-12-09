@@ -16,6 +16,9 @@ async function main() {
   assert.ok(matchesQuery(results.results[0], "Find AI startup grants in Indiana", "IN"));
   assert.ok(matchesQuery(results.results[0], "software", "IN"));
   assert.equal(matchesQuery(results.results[0], "marine fisheries", "IN"), false);
+  for (const query of ["school education grants in Indiana", "food assistance in Rushville", "marine fisheries in Indiana"]) {
+    assert.equal(results.results.some(r => matchesQuery(r, query, "IN")), false, 'Geography must not substitute unrelated technology or business results');
+  }
   assert.equal(results.results.find(r=>r.program.id==='shophand')!.tracked[0].id, 'owned');
   assert.equal(trackedFor(program('verizon'), [{id:'v',status:'SUBMITTED',title:'Verizon Small Business Digital Ready $10,000 National Grant',sourceUrl:'https://lisc.org/grants'}]).length, 1);
   assert.equal(trackedFor(program('verizon'), [{id:'other',status:'DRAFTING',title:'Unrelated program',sourceUrl:'https://example.org'}]).length, 0);

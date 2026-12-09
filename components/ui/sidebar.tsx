@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
@@ -84,11 +85,16 @@ interface SidebarProps {
 
 export function Sidebar({ orgs, activeOrgId, orgName, unreadNotifications = 0 }: SidebarProps) {
   const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   const showSwitcher = orgs && orgs.length > 0;
 
   return (
-    <aside className="w-60 shrink-0 flex flex-col h-screen sticky top-0 bg-[#06151c] bg-[radial-gradient(120%_60%_at_0%_0%,rgba(0,236,149,.14),transparent_60%),linear-gradient(180deg,#0c2a2e,#06151c)]">
+    <aside className="w-full md:w-60 shrink-0 flex flex-col max-h-[70dvh] md:max-h-none md:h-screen md:sticky top-0 bg-[#06151c] bg-[radial-gradient(120%_60%_at_0%_0%,rgba(0,236,149,.14),transparent_60%),linear-gradient(180deg,#0c2a2e,#06151c)]">
+      <button type="button" aria-expanded={mobileOpen} aria-controls="grantflow-navigation" onClick={() => setMobileOpen(!mobileOpen)} className="md:hidden flex items-center justify-between px-5 py-4 text-white font-semibold">
+        <span>GrantFlow</span><span>{mobileOpen ? "Close menu" : "Menu"}</span>
+      </button>
+      <div id="grantflow-navigation" className={cn("min-h-0 flex-col md:flex md:flex-1", mobileOpen ? "flex overflow-y-auto" : "hidden")}>
       {/* Logo */}
       <div className="flex flex-col gap-3 px-5 pt-4 pb-3 border-b border-white/10">
         <a
@@ -152,6 +158,7 @@ export function Sidebar({ orgs, activeOrgId, orgName, unreadNotifications = 0 }:
             <Link
               key={item.href}
               href={item.href}
+              onClick={() => setMobileOpen(false)}
               className={cn(
                 "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium mb-0.5 group transition-colors",
                 isActive
@@ -189,6 +196,7 @@ export function Sidebar({ orgs, activeOrgId, orgName, unreadNotifications = 0 }:
             Sign out
           </button>
         </form>
+      </div>
       </div>
     </aside>
   );
