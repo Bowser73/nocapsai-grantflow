@@ -429,6 +429,7 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
 
           <GrantSearchBox
             key={report.generatedAt.toISOString()}
+            profile={org}
             initialQuery={scoutTopics(org)[0]}
             suggestions={scoutTopics(org)}
             initialApplicant={applicantFilterForOrg(org.orgType)}

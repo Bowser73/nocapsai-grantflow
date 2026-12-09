@@ -24,7 +24,7 @@ global.fetch = async (url, options) => {
   calls.push({ url, body, signal: options.signal });
   return respond(body);
 };
-const item = (id) => ({ externalId: id, title: `Source result ${id}`, funder: 'Test agency', description: 'Source description', sourceUrl: `https://www.grants.gov/search-results-detail/${id}`, status: 'posted', deadline: null, awardMin: null, awardMax: null, eligibility: [], category: 'Federal funding', detailsAvailable: false });
+const item = (id) => ({ externalId: id, title: `Source result ${id}`, funder: 'Test agency', description: 'Source description: suicide prevention and artificial intelligence', sourceUrl: `https://www.grants.gov/search-results-detail/${id}`, status: 'posted', deadline: null, awardMin: null, awardMax: null, eligibility: [], category: 'Federal funding', detailsAvailable: false });
 const result = (q, items = [item('123')], nextOffset = null) => ({ opportunities: items, totalFound: items.length, originalQuery: q.query, searchedQuery: q.query, applicant: q.applicant, checkedAt: '2026-12-09T12:00:00Z', nextOffset, warnings: [] });
 const ok = (body) => new Response(JSON.stringify(body));
 const button = text => Array.from(container.querySelectorAll('button')).find(x => x.textContent.trim() === text);
@@ -96,8 +96,23 @@ async function main() {
   assert.equal(calls.at(-1).body.query, 'artificial intelligence');
   assert.equal(calls.at(-1).body.applicant, 'business');
   console.log('PASS Switching organization clears old results and uses the new applicant category');
+  respond = q => ok(result(q, [
+    { ...item('200'), title: 'Clinical vision research', description: 'artificial intelligence in clinical trials' },
+    { ...item('201'), title: 'Artificial intelligence innovation' },
+    { ...item('202'), title: 'Youth sports', description: 'Recreation only' },
+  ]));
+  await render(GrantSearchBox, { initialQuery: 'technology', profile: { name: 'NoCapsAI', orgType: 'SMALL_BUSINESS', missionStatement: 'AI and automation technology' }, initialApplicant: 'business' });
+  await click('Search current opportunities');
+  assert.ok(container.textContent.includes('Artificial intelligence innovation'));
+  assert.equal(container.textContent.includes('Clinical vision research'), false);
+  assert.equal(container.textContent.includes('Youth sports'), false);
+  assert.ok(container.textContent.includes('1 loaded results have a topic connection'));
+  await act(async () => container.querySelector('input[type=checkbox]').click());
+  assert.ok(container.textContent.includes('Clinical vision research'));
+  assert.ok(container.textContent.includes('Specialized medical research'));
+  console.log('PASS Profile screening hides unrelated awards by default and explains expanded results');
   await act(async () => root.unmount());
   dom.window.close();
-  console.log('6 interactive DOM regression checks passed. No real login, database or external API called.');
+  console.log('7 interactive DOM regression checks passed. No real login, database or external API called.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

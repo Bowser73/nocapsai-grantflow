@@ -26,7 +26,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning className={`${sans.variable} ${display.variable} ${typed.variable}`}>
-      <body className="min-h-screen antialiased"><PlayContext>{children}</PlayContext></body>
+      <body className="min-h-screen antialiased"><PlayContext>{children}</PlayContext>{process.env.VERCEL_ENV === "preview" && <aside aria-label="Test preview" className="fixed bottom-2 right-2 z-50 rounded-lg bg-amber-100 border border-amber-400 px-3 py-2 text-xs text-amber-950 shadow">GrantFlow test preview · Not the published app</aside>}</body>
     </html>
   );
 }

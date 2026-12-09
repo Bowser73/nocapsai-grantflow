@@ -5,18 +5,23 @@ import Link from "next/link";
 import { Search, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { APPLICANT_FILTERS, type ApplicantFilter } from "@/lib/search/query";
+import { profileRelevance } from "@/lib/search/profile-relevance";
+import type { OrgProfileSnapshot } from "@/lib/funding-scout";
+import { scoutTopics } from "@/lib/search/scout-topics";
 import { opportunityChecks } from "@/lib/search/fit-checks";
 import type { LiveSearchResult } from "@/lib/search/grants-gov";
 
 const SUGGESTIONS = ["opioid", "youth sports", "mental health", "community outreach", "small business technology"];
 const currency = (value: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).format(value);
 
-export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, initialApplicant = "all", autoSearch = false }: {
+export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, initialApplicant = "all", autoSearch = false, profile }: {
+  profile?: OrgProfileSnapshot;
   initialQuery?: string;
   suggestions?: string[];
   initialApplicant?: ApplicantFilter;
   autoSearch?: boolean;
 }) {
+  const [showOtherResults, setShowOtherResults] = useState(false);
   const [query, setQuery] = useState(initialQuery);
   const [applicant, setApplicant] = useState<ApplicantFilter>(initialApplicant);
   const [running, setRunning] = useState(false);
@@ -54,6 +59,7 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
   }, []);
 
   useEffect(() => {
+    setShowOtherResults(false);
     setQuery(initialQuery);
     setApplicant(initialApplicant);
     setResult(null);
@@ -63,6 +69,11 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
     return () => { request.current?.abort(); };
   }, [initialQuery, initialApplicant, autoSearch, search]);
 
+  const assessed = (result?.opportunities ?? []).map(item => ({ item, relevance: profile ? profileRelevance(item, profile) : null }))
+    .sort((a, b) => (b.relevance?.rank ?? 0) - (a.relevance?.rank ?? 0));
+  const relevant = assessed.filter(row => !row.relevance || row.relevance.rank > 0);
+  const displayed = showOtherResults ? assessed : relevant;
+
   return (
     <section aria-label="Find current funding" className="space-y-4">
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
@@ -71,6 +82,11 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
           Search Grants.gov now. Results include posted and forecast opportunities; a keyword match is not confirmation of eligibility.
           Local and private funders are in <Link className="underline" href="/foundations">Foundation Search</Link>.
         </p>
+        {profile && <div className="mb-4 rounded-lg bg-brand-50 p-3 text-sm">
+          <p className="font-semibold">Searching for {profile.name}</p>
+          <p>Profile topics: {scoutTopics(profile).join(", ")}. Applicant filter starts from your organization type.</p>
+          <p>Service area: {[profile.geographicArea, profile.state].filter(Boolean).join(" · ") || "Not recorded"}. Location eligibility still needs verification in each announcement.</p>
+        </div>}
         <form onSubmit={event => { event.preventDefault(); void search(query, applicant); }} className="space-y-3">
           <div>
             <label htmlFor="grant-search-topic" className="block text-sm font-medium mb-1">Funding topic</label>
@@ -104,7 +120,7 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
       </div>}
       {result && <div className="space-y-3" aria-live="polite">
         <div className="text-sm text-gray-700">
-          <h3 className="font-semibold">{result.opportunities.length} shown of {result.totalFound} federal results</h3>
+          <h3 className="font-semibold">{displayed.length} shown · {result.opportunities.length} loaded from {result.totalFound} federal keyword results</h3>
           <p>Search: “{result.searchedQuery}” · {APPLICANT_FILTERS[result.applicant].label}</p>
           <p className="text-xs text-gray-500">Checked {new Date(result.checkedAt).toLocaleString()}. No personal eligibility score has been assigned.</p>
         </div>
@@ -114,11 +130,17 @@ export function GrantSearchBox({ initialQuery = "", suggestions = SUGGESTIONS, i
           <p className="text-sm mt-2">Try a broader topic or “All applicant types.” A zero federal result does not rule out local or private funding.</p>
           <Link className="inline-block underline mt-2 text-sm" href="/foundations">Explore foundation records</Link>
         </div>}
-        {result.opportunities.map(item => <article key={item.externalId} className="border border-gray-200 bg-white rounded-xl p-5 space-y-3">
+        {profile && <div className="rounded-lg border p-3 text-sm space-y-2">
+          <p>{relevant.length} loaded results have a topic connection to your profile. These are leads, not confirmed eligibility matches.</p>
+          {relevant.length === 0 && result.totalFound > 0 && <p>No profile-related leads in the loaded results. Try another profile topic or load more; unrelated grants are not recommendations for your organization.</p>}
+          <label className="flex gap-2 items-center"><input type="checkbox" checked={showOtherResults} onChange={event => setShowOtherResults(event.target.checked)} />Show other keyword results too ({assessed.length - relevant.length})</label>
+        </div>}
+        {displayed.map(({item, relevance}) => <article key={item.externalId} className="border border-gray-200 bg-white rounded-xl p-5 space-y-3">
           <div className="flex flex-wrap gap-2 text-xs">
             <span className="rounded-full px-2 py-1 bg-brand-50">{item.status === "forecasted" ? "Forecast — not yet an open application" : "Posted on Grants.gov"}</span>
             {!item.detailsAvailable && <span className="rounded-full px-2 py-1 bg-amber-50">Details need verification</span>}
           </div>
+          {relevance && <p className="text-sm font-medium">{relevance.reason}</p>}
           <h4 className="font-semibold text-gray-900">{item.title}</h4>
           <p className="text-sm text-gray-500">{item.funder} · {item.category}</p>
           <p className="text-sm text-gray-700 line-clamp-3">{item.description}</p>

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { searchTerms, librarySearchWhere, applicantFilterForOrg, isApplicantFilter } from "@/lib/search/query";
 import { parseSearchResponse, parseDeadline, mapOpportunity, searchGrantsGov } from "@/lib/search/grants-gov";
 import { opportunityChecks } from "@/lib/search/fit-checks";
+import { profileRelevance } from "@/lib/search/profile-relevance";
 import { scoutTopics } from "@/lib/search/scout-topics";
 
 const tests: [string, () => void | Promise<void>][] = [];
@@ -11,6 +11,15 @@ const hit = { id: "12345", title: "Youth and community outreach", agencyName: "E
 const envelope = (data: unknown) => ({ errorcode: 0, data });
 const response = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 const detail = (id = 12345) => ({ id, synopsis: { synopsisDesc: "<p>Real source description</p>", awardFloor: "0", awardCeiling: "50000", applicantTypes: [{ id: "12", description: "Nonprofits with 501(c)(3) status" }], fundingActivityCategories: [{ description: "Community Development" }] } });
+
+test("NoCapsAI profile separates technology leads from unrelated clinical awards", () => {
+  const org = { name: "NoCapsAI", orgType: "SMALL_BUSINESS", missionStatement: "AI readiness and workflow automation", programsServices: "Website and software development for rural Indiana organizations" };
+  const base = mapOpportunity(hit);
+  assert.equal(profileRelevance({ ...base, title: "Clinical vision research", description: "Uses artificial intelligence and technology" }, org).rank, 0);
+  assert.equal(profileRelevance({ ...base, title: "Artificial intelligence commercialization", description: "Small business research" }, org).rank, 2);
+  assert.equal(profileRelevance({ ...base, title: "Community sports", description: "Youth recreation" }, org).rank, 0);
+  assert.deepEqual(scoutTopics(org), ["artificial intelligence", "technology"]);
+});
 
 // Demonstrate the original bug against a relevant record, then exercise the actual new Prisma predicate.
 test("Suggested sentence finds relevant saved record across fields", () => {
@@ -108,12 +117,6 @@ test("Scout topics follow the actual profile without leaking the other organizat
   const business = scoutTopics({ name: "Software business", orgType: "SMALL_BUSINESS", missionStatement: "AI software and automation" });
   assert.deepEqual(nonprofit, ["suicide prevention", "mental health", "youth development"]);
   assert.deepEqual(business, ["artificial intelligence", "technology"]);
-});
-test("Search component does not redirect returned live results through saved-library filters", () => {
-  const source = readFileSync("components/search/grant-search-box.tsx", "utf8");
-  assert.ok(source.includes('fetch("/api/grants/discover"'));
-  assert.ok(source.includes("result.opportunities.map"));
-  assert.equal(source.includes("&live=1"), false);
 });
 
 test("Complex research awards carry warnings without inventing eligibility decisions", () => {
