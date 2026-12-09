@@ -54,6 +54,7 @@ export interface AgentOutput<T = unknown> {
 }
 
 export interface SearchAgentInput extends AgentInput {
+  offset?: number;
   query: string;
   filters?: GrantSearchFilters;
 }
@@ -62,6 +63,14 @@ export interface SearchAgentOutput {
   opportunities: GrantOpportunityResult[];
   totalFound: number;
   sourcesQueried: string[];
+  sourceStatuses?: GrantSearchSourceStatus[];
+}
+
+export interface GrantSearchSourceStatus {
+  name: string;
+  type: "FEDERAL" | "LOCAL_PRIVATE" | "SAVED_LIBRARY" | "MANUAL_IMPORT";
+  status: "searched" | "not_searched" | "failed";
+  message: string;
 }
 
 export interface EligibilityAgentInput extends AgentInput {

@@ -14,14 +14,17 @@ import {
   Settings,
   ChevronRight,
   LogOut,
+  Inbox,
   Bell,
   Landmark,
+  Sparkles,
 } from "lucide-react";
 import { ProfileSwitcher } from "@/components/ui/profile-switcher";
 import { Logo } from "@/components/brand/logo";
 import type { OrgSummary } from "@/lib/user-orgs";
 
 const navItems = [
+  { label: "My Grant Agent", href: "/grant-agent", icon: Sparkles },
   {
     label: "Dashboard",
     href: "/dashboard",
@@ -41,6 +44,11 @@ const navItems = [
     label: "Funding Scout",
     href: "/funding-scout",
     icon: Radar,
+  },
+  {
+    label: "Review Inbox",
+    href: "/review",
+    icon: Inbox,
   },
   {
     label: "Foundation Finder",

@@ -4,6 +4,15 @@
  * Full auth config with Prisma adapter lives in auth.ts.
  */
 import type { NextAuthConfig } from "next-auth";
+import { previewOrigin } from "./lib/runtime/preview";
+
+const isolatedPreviewOrigin = previewOrigin(process.env);
+if (isolatedPreviewOrigin) {
+  // Auth.js rewrites request origins from AUTH_URL. Never inherit production here.
+  process.env.AUTH_URL = isolatedPreviewOrigin;
+  process.env.NEXTAUTH_URL = isolatedPreviewOrigin;
+}
+
 
 export const authConfig = {
   // Long-lived JWT session: sign in once, stay signed in for ~1 year.
@@ -17,6 +26,12 @@ export const authConfig = {
     updateAge: 60 * 60 * 24, // 24 hours
   },
   secret: process.env.AUTH_SECRET,
+  ...(isolatedPreviewOrigin ? {
+    cookies: { sessionToken: {
+      name: "__Secure-grantflow-preview.session-token",
+      options: { httpOnly: true, sameSite: "lax" as const, path: "/", secure: true },
+    } },
+  } : {}),
 
   // Required on Vercel / behind a proxy: Auth.js v5 otherwise rejects requests
   // with an "UntrustedHost" error because it cannot verify the request origin,
@@ -34,6 +49,9 @@ export const authConfig = {
       const isLoggedIn = !!auth?.user;
       const isAuthPage = nextUrl.pathname.startsWith("/auth");
       const isApiAuthRoute = nextUrl.pathname.startsWith("/api/auth");
+
+      // This exact read-only endpoint authenticates its own scoped bearer token.
+      if (nextUrl.pathname === "/api/integrations/command-center") return true;
 
       // Always allow auth API routes
       if (isApiAuthRoute) return true;

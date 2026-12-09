@@ -79,6 +79,15 @@ enum DataQuality {
   USER_ADDED   // Manually entered by user
 }
 
+enum SourceVerificationStatus {
+  UNVERIFIED
+  OFFICIAL_SOURCE_RETRIEVED
+  NEEDS_MANUAL_REVIEW
+  VERIFIED_BY_USER
+  CLOSED
+  ARCHIVED
+}
+
 enum SubmissionMethod {
   ONLINE_PORTAL
   GRANTS_GOV
@@ -98,6 +107,28 @@ enum ApplicationStatus {
   DENIED
   REPORTING_REQUIRED
   CLOSED
+}
+
+enum GrantEligibilityTag {
+  DIRECT_NOCAPSAI_ELIGIBLE
+  PARTNER_OR_CLIENT_ELIGIBLE
+  WATCHLIST_ONLY
+  NOT_ELIGIBLE
+}
+
+enum GrantWritingStage {
+  FOUND
+  ELIGIBILITY_REVIEW
+  DOCUMENTS_NEEDED
+  DRAFTING
+  BUDGET_DRAFT
+  INTERNAL_REVIEW
+  CLIENT_REVIEW
+  READY_TO_SUBMIT
+  SUBMITTED
+  AWARDED
+  REJECTED
+  WATCHLIST
 }
 
 enum AgentType {
@@ -274,11 +305,16 @@ model Organization {
   createdByUserId String?
   createdBy       User?   @relation("OrgCreator", fields: [createdByUserId], references: [id])
 
+  // Grant Agent Engine — Milestone 1: lifecycle status separate from profileCompleteness.
+  // PENDING_OWNER_CONFIRMATION = profile shell created but not yet confirmed by the org
+  // owner (legal name, EIN/status, details). Never auto-scouted/matched while pending.
+  profileStatus OrganizationProfileStatus @default(ACTIVE)
+
   users         User[]
   documents     OrganizationDocument[]
   applications  GrantApplication[]
   searchQueries GrantSearchQuery[]
-
+  orgMatches    GrantOrgMatch[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -335,6 +371,14 @@ model GrantSource {
   isActive    Boolean         @default(true)
   lastCrawled DateTime?
   crawlConfig Json?           // Source-specific scraping config
+
+  // Grant Agent Engine — Milestone 1: Daily Grant Scout dispatch. A source is only ever
+  // auto-fetched when both isActive and isApprovedForAutoScout are true, and only when
+  // fetcherKey maps to an implemented fetcher ("GRANTS_GOV" today). Sources without a
+  // fetcher remain visible as reference/catalog entries only.
+  isApprovedForAutoScout Boolean   @default(false)
+  fetcherKey             String?
+  lastScoutRunAt         DateTime?
 
   opportunities GrantOpportunity[]
 
@@ -411,10 +455,25 @@ model GrantOpportunity {
   locationRestriction String? // "Indiana only", "National", etc.
   locationStates   String[]
 
+  // Grant workflow routing
+  eligibilityTag     GrantEligibilityTag @default(WATCHLIST_ONLY)
+  applicantOrganization String?
+  applicantTypeRequired String?
+  nocapsCanApplyDirectly Boolean?
+  nocapsCanParticipateAsPartner Boolean @default(false)
+  partnerClientName String?
+  applicationStatus GrantWritingStage @default(FOUND)
+  nextAction        String?
+  riskNotes         String? @db.Text
+  eligibilityNotes  String? @db.Text
+
   // Award details
   awardMin    Float?
   awardMax    Float?
   awardTypical Float?  // Most common award amount
+  fundingAmount String?
+  matchRequirement String?
+  samUeiRequirement String?
 
   // Deadlines
   deadline          DateTime?
@@ -435,19 +494,34 @@ model GrantOpportunity {
   source        GrantSource?  @relation(fields: [sourceId], references: [id])
   dataQuality   DataQuality   @default(SCRAPED)
   lastVerified  DateTime?
+  verificationStatus SourceVerificationStatus @default(UNVERIFIED)
+  extractionWarnings String[] @default([])
 
   // Phase 3: Live search identity
-  externalId    String?  @unique // Grants.gov numeric ID â€” enables upsert dedup
+  externalId    String?  @unique // Grants.gov numeric ID — enables upsert dedup
   originSource  String   @default("SEED") // "SEED" | "GRANTS_GOV" | "MANUAL"
 
-  // Scoring
+  // Scoring — legacy, single-organization-biased fields kept as-is for backward
+  // compatibility with existing dashboard lanes (lib/grant-workflows.ts). Grant Agent
+  // Engine Milestone 1 does NOT write new organization-specific answers here; independent
+  // per-organization scores/decisions live in GrantOrgMatch instead (never mixed).
   matchScore      Float?      // 0-100 match to current org (computed)
   confidenceScore Float?      // 0-100 confidence in data accuracy
   isActive        Boolean     @default(true)
 
+  // Grant Agent Engine — Milestone 1: cross-source duplicate detection. dedupeKey is a
+  // normalized (title + funder + source host) key computed at ingest time; when a new
+  // candidate matches an existing opportunity's dedupeKey, it is linked via duplicateOfId
+  // instead of creating a competing row.
+  dedupeKey     String?            @db.Text
+  duplicateOfId String?
+  duplicateOf   GrantOpportunity?  @relation("OpportunityDuplicates", fields: [duplicateOfId], references: [id])
+  duplicates    GrantOpportunity[] @relation("OpportunityDuplicates")
+
   // Relations
   applications    GrantApplication[]
   searchQueries   GrantSearchQuery[]
+  orgMatches      GrantOrgMatch[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -455,6 +529,10 @@ model GrantOpportunity {
   @@index([deadline])
   @@index([category])
   @@index([isActive])
+  @@index([eligibilityTag])
+  @@index([applicationStatus])
+  @@index([partnerClientName])
+  @@index([dedupeKey])
 }
 
 // -----------------------------------------------------------------------------
@@ -516,6 +594,7 @@ model GrantApplication {
   reports        GrantReport[]
   documents      OrganizationDocument[] @relation("ApplicationDocuments")
   agentRuns      AgentRun[]
+  formFields     GrantFormField[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -550,11 +629,18 @@ model GrantApplicationSection {
   isLocked      Boolean          @default(false) // Prevent AI overwrites after approval
   lastEditedBy  String?          // userId
 
-  // Version history â€” stored as JSON array of {content, editedAt, editedBy}
+  // Version history — stored as JSON array of {content, editedAt, editedBy}
   versions      Json             @default("[]")
 
   agentRunId    String?
   agentRun      AgentRun?        @relation(fields: [agentRunId], references: [id])
+
+  // Grant Agent Engine — Milestone 2 groundwork: when a first-draft answer is built from a
+  // prior approved answer, link back to it so the UI can show "Reused from: <application>"
+  // while still allowing full editing of this copy.
+  reusedFromSectionId String?
+  reusedFromSection   GrantApplicationSection?  @relation("SectionReuse", fields: [reusedFromSectionId], references: [id])
+  reusedIntoSections  GrantApplicationSection[] @relation("SectionReuse")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -786,5 +872,183 @@ model Notification {
 
   @@index([userId, isRead])
   @@index([emailPending])
+}
+
+// -----------------------------------------------------------------------------
+// GRANT AGENT ENGINE — MILESTONE 1
+// Daily Grant Scout, independent per-organization matching, Daily Review Inbox.
+// All additive: no existing model above is altered or removed.
+// -----------------------------------------------------------------------------
+
+enum OrganizationProfileStatus {
+  ACTIVE
+  PENDING_OWNER_CONFIRMATION
+  ARCHIVED
+}
+
+enum GrantMatchConfidence {
+  NORMAL
+  PROVISIONAL
+  INSUFFICIENT
+}
+
+enum GrantMatchCanApply {
+  YES
+  LIKELY
+  NO
+  UNKNOWN
+}
+
+enum GrantMatchEligibilityStatus {
+  ELIGIBLE
+  NOT_ELIGIBLE
+  UNKNOWN_NEEDS_VERIFICATION
+}
+
+enum GrantMatchDecision {
+  NEW
+  APPROVED
+  REJECTED
+  SAVED_FOR_LATER
+  NEEDS_RESEARCH
+}
+
+enum GrantScoutRunStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+  PARTIAL
+  SKIPPED
+}
+
+enum GrantFormFieldStatus {
+  COMPLETE
+  MISSING
+  MANUAL_REQUIRED
+  NEEDS_REVIEW
+}
+
+enum GrantFormFieldSource {
+  APPROVED_PROFILE
+  APPROVED_DOCUMENT
+  MANUAL
+  PRIOR_ANSWER
+}
+
+// Independent per-(opportunity, organization) match. One opportunity can hold one
+// GrantOrgMatch per organization, each with its own score, rationale, and review
+// decision — organization facts/eligibility answers are never mixed between rows.
+model GrantOrgMatch {
+  id             String   @id @default(cuid())
+
+  opportunityId  String
+  opportunity    GrantOpportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  matchScore           Int?                          // 1-10, null when data is insufficient to score
+  scoreConfidence      GrantMatchConfidence        @default(INSUFFICIENT)
+  canApplyDirectly     GrantMatchCanApply          @default(UNKNOWN)
+  couldBeVendorPartner Boolean                     @default(false)
+  // Defaults to the unknown state — never defaults to ELIGIBLE. Only set to ELIGIBLE when
+  // both the saved organization profile and the official opportunity data support it.
+  eligibilityStatus    GrantMatchEligibilityStatus @default(UNKNOWN_NEEDS_VERIFICATION)
+  fitRationale         String?                     @db.Text
+  informationGaps      String[]                    @default([])
+
+  reviewDecision GrantMatchDecision @default(NEW)
+  reviewedById   String?
+  reviewedAt     DateTime?
+
+  isDuplicate    Boolean  @default(false)
+
+  scoutRunId     String?
+  scoutRun       GrantScoutRun? @relation(fields: [scoutRunId], references: [id])
+
+  decisionLogs   GrantMatchDecisionLog[]
+
+  evaluatedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([opportunityId, organizationId])
+  @@index([organizationId, reviewDecision])
+  @@index([opportunityId])
+}
+
+// Full audit trail of every Approve/Reject/Save-for-Later/Needs-Research change.
+model GrantMatchDecisionLog {
+  id           String   @id @default(cuid())
+  matchId      String
+  match        GrantOrgMatch @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  fromDecision GrantMatchDecision?
+  toDecision   GrantMatchDecision
+  note         String?  @db.Text
+  changedById  String?
+
+  createdAt DateTime @default(now())
+
+  @@index([matchId])
+}
+
+// One row per Daily Grant Scout execution — the complete audit log of each run.
+model GrantScoutRun {
+  id              String   @id @default(cuid())
+  status          GrantScoutRunStatus @default(RUNNING)
+  triggeredBy     String   // "SCHEDULE" | "MANUAL:<userId>"
+
+  sourcesQueried  String[] @default([])
+  sourceResults   Json?    // per-source: { name, status, found, new, duplicates, errors }
+  totalFound      Int      @default(0)
+  totalNew        Int      @default(0)
+  totalDuplicates Int      @default(0)
+  errorMessage    String?  @db.Text
+
+  matches         GrantOrgMatch[]
+
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  @@index([status])
+}
+
+// Single-row configurable schedule for the Daily Grant Scout. isEnabled defaults to
+// false so nothing runs automatically until explicitly turned on.
+model GrantScoutSchedule {
+  id              String   @id @default(cuid())
+  cronExpression  String   @default("0 7 * * *")
+  timezone        String   @default("America/Indiana/Indianapolis")
+  isEnabled       Boolean  @default(false)
+  organizationIds String[] @default([])
+
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}
+
+// Milestone 2 groundwork (schema only in Milestone 1): per-application, per-field
+// tracking for portal Form Preparation. isApproved is the explicit owner approval gate
+// required before any field-fill or external action.
+model GrantFormField {
+  id            String   @id @default(cuid())
+  applicationId String
+  application   GrantApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  fieldKey      String
+  fieldLabel    String
+  fieldType     String   @default("TEXT") // TEXT | TEXTAREA | NUMBER | DATE | FILE | SELECT
+  proposedValue String?  @db.Text
+  sourceType    GrantFormFieldSource?
+  sourceRef     String?
+  status        GrantFormFieldStatus @default(MISSING)
+  isApproved    Boolean  @default(false)
+  notes         String?  @db.Text
+
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([applicationId])
 }
 

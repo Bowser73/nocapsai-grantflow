@@ -18,7 +18,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
   providers: [
     // ── Google OAuth ──────────────────────────────────────────────────────────
-    ...(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET
+    ...(process.env.VERCEL_ENV !== "preview" && process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET
       ? [
           GoogleProvider({
             clientId: process.env.AUTH_GOOGLE_ID,

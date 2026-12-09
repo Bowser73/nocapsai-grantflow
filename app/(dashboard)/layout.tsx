@@ -30,7 +30,10 @@ export default async function DashboardLayout({
         activeOrgId={session.user.organizationId}
         unreadNotifications={unreadNotifications}
       />
-      <main className="flex-1 overflow-y-auto">{children}</main>
+      <main className="flex-1 overflow-y-auto">
+        {process.env.VERCEL_ENV === "preview" && <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-sm text-amber-900">Isolated test preview — test data only. Production is unchanged.</div>}
+        {children}
+      </main>
     </div>
   );
 }

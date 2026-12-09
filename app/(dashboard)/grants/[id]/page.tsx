@@ -19,7 +19,6 @@ import {
   type OpportunityEvaluation,
   type ReadinessChecklist,
 } from "@/lib/opportunity-evaluation";
-import { detectNoCapsAI } from "@/lib/agents/grant-context";
 import {
   ExternalLink, Calendar, DollarSign, MapPin, FileText,
   CheckCircle, XCircle, AlertCircle, Sparkles, ArrowRight, Target, ClipboardList
@@ -28,6 +27,15 @@ import Link from "next/link";
 
 type GrantEligibilityLabelKey = keyof typeof GRANT_ELIGIBILITY_LABELS;
 type GrantStageLabelKey = keyof typeof GRANT_STAGE_LABELS;
+
+const VERIFICATION_LABELS: Record<string, string> = {
+  UNVERIFIED: "Unverified",
+  OFFICIAL_SOURCE_RETRIEVED: "Official source retrieved",
+  NEEDS_MANUAL_REVIEW: "Needs manual review",
+  VERIFIED_BY_USER: "Verified by user",
+  CLOSED: "Closed",
+  ARCHIVED: "Archived",
+};
 
 function getWorkflowString(input: unknown, key: string): string | null {
   if (typeof input === "object" && input !== null && key in input) {
@@ -126,7 +134,7 @@ export default async function GrantDetailPage(
     nocapsCanApplyDirectly: workflow.nocapsCanApplyDirectly,
   });
 
-  // NoCapsAI / small-business fit evaluation (deterministic; no fabrication).
+  // Small-business fit evaluation (deterministic; no fabrication).
   // Only shown for business profiles; nonprofit profiles are unaffected.
   const org = session.user.organizationId
     ? await prisma.organization.findUnique({
@@ -140,7 +148,7 @@ export default async function GrantDetailPage(
     : null;
 
   const isBusinessOrg =
-    !!org && (detectNoCapsAI(org.name) || org.orgType === "SMALL_BUSINESS");
+    !!org && org.orgType === "SMALL_BUSINESS";
 
   const orgSnapshot = org
     ? {
@@ -228,8 +236,11 @@ export default async function GrantDetailPage(
                   <Badge key={tag} variant="info" size="sm">{tag}</Badge>
                 ))}
                 {grant.dataQuality === "UNCERTAIN" && (
-                  <Badge variant="warning">⚠ Uncertain data</Badge>
+                  <Badge variant="warning">Uncertain data</Badge>
                 )}
+                <Badge variant={grant.verificationStatus === "VERIFIED_BY_USER" ? "success" : "warning"}>
+                  {VERIFICATION_LABELS[grant.verificationStatus] ?? grant.verificationStatus}
+                </Badge>
               </div>
               <h1 className="text-xl font-bold text-gray-900 mb-1">{grant.title}</h1>
               <p className="text-sm text-gray-500">{grant.funder}</p>
@@ -260,6 +271,56 @@ export default async function GrantDetailPage(
               {grant.sourceUrl}
             </a>
           </div>
+        </Card>
+
+        <Card>
+          <h2 className="text-sm font-semibold text-gray-900 mb-3">Factual Source Data</h2>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+            <EvalRow label="Verification status">
+              {VERIFICATION_LABELS[grant.verificationStatus] ?? grant.verificationStatus}
+            </EvalRow>
+            <EvalRow label="Date checked">
+              {grant.lastVerified ? formatDate(grant.lastVerified) : "Not checked"}
+            </EvalRow>
+            <EvalRow label="Official deadline">
+              {grant.deadline ? formatDate(grant.deadline) : grant.isRolling ? "Rolling deadline" : "Not stated on retrieved source"}
+            </EvalRow>
+            <EvalRow label="Applicant eligibility">
+              {grant.eligibility || "Not stated on retrieved source"}
+            </EvalRow>
+            <EvalRow label="Geography">
+              {grant.locationRestriction || "Not stated on retrieved source"}
+            </EvalRow>
+            <EvalRow label="Funding range">
+              {grant.awardMin != null || grant.awardMax != null
+                ? `${grant.awardMin != null ? formatCurrency(grant.awardMin) : "Not stated"} - ${grant.awardMax != null ? formatCurrency(grant.awardMax) : "Not stated"}`
+                : "Not stated on retrieved source"}
+            </EvalRow>
+            <EvalRow label="Official application URL">
+              {grant.applicationUrl ? (
+                <a href={grant.applicationUrl} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
+                  {grant.applicationUrl}
+                </a>
+              ) : (
+                "Not stated on retrieved source"
+              )}
+            </EvalRow>
+            <EvalRow label="Source URL">
+              <a href={grant.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-brand-600 hover:underline">
+                {grant.sourceUrl}
+              </a>
+            </EvalRow>
+          </div>
+          {grant.extractionWarnings.length > 0 && (
+            <div className="mt-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2">
+              <p className="text-xs font-semibold text-amber-800">Extraction warnings</p>
+              <ul className="mt-1 list-disc pl-4 text-xs text-amber-700">
+                {grant.extractionWarnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </Card>
 
         <div className="grid grid-cols-2 gap-5">
@@ -322,7 +383,10 @@ export default async function GrantDetailPage(
         </div>
 
         <Card>
-          <h2 className="text-sm font-semibold text-gray-900 mb-4">Grant Workflow Tracking</h2>
+          <h2 className="text-sm font-semibold text-gray-900 mb-1">AI Analysis & Workflow</h2>
+          <p className="text-xs text-gray-500 mb-4">
+            These fields support prioritization and drafting. They do not verify source facts.
+          </p>
           {warnForProfitApplicant && (
             <div className="flex items-start gap-3 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 mb-4">
               <AlertCircle size={16} className="text-amber-600 shrink-0 mt-0.5" />
@@ -342,10 +406,10 @@ export default async function GrantDetailPage(
             <EvalRow label="Required applicant type">
               {workflow.applicantTypeRequired || "Not specified"}
             </EvalRow>
-            <EvalRow label="NoCapsAI can apply directly">
+            <EvalRow label="Can apply directly">
               {workflow.nocapsCanApplyDirectly == null ? "Unknown" : workflow.nocapsCanApplyDirectly ? "Yes" : "No"}
             </EvalRow>
-            <EvalRow label="NoCapsAI partner/vendor role">
+            <EvalRow label="Partner/vendor role">
               {workflow.nocapsCanParticipateAsPartner ? "Yes" : "No / unknown"}
             </EvalRow>
             <EvalRow label="Partner/client">

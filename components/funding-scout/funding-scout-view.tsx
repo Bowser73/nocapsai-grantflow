@@ -85,7 +85,7 @@ function buildNewOpportunityUrl(params: {
   return `/opportunities/new?${qs.toString()}`;
 }
 
-type RecommendedMoveLane = "NoCapsAI Direct" | "Partner/Client" | "Watchlist" | "Skip";
+type RecommendedMoveLane = "Direct applicant" | "Partner/Client" | "Watchlist" | "Skip";
 type RecommendedMovePriority = "High" | "Medium" | "Low";
 type RecommendedMoveAction =
   | "Research Source"
@@ -110,7 +110,7 @@ interface RecommendedMove {
 }
 
 const LANE_BADGE: Record<RecommendedMoveLane, string> = {
-  "NoCapsAI Direct": "bg-green-100 text-green-700",
+  "Direct applicant": "bg-green-100 text-green-700",
   "Partner/Client": "bg-blue-100 text-blue-700",
   Watchlist: "bg-gray-100 text-gray-600",
   Skip: "bg-red-100 text-red-700",
@@ -180,115 +180,13 @@ const SOURCE_BADGE_CLASS: Record<SourceBucket["fundingMechanism"], string> = {
 };
 
 function getRecommendedMoves(report: FundingScoutReport): RecommendedMove[] {
-  const businessProfile = !!report.fundingBuckets?.length;
-  if (!businessProfile) {
-    return [
-      {
-        title: "Verify local and Indiana sources first",
-        lane: "Partner/Client",
-        why: "The strongest nonprofit-style opportunities are usually local or state sources, but Scout data is strategic until the source is verified.",
-        nextAction: "Open the top local or Indiana source, confirm open status, deadline, applicant type, and required documents.",
-        priority: "High",
-        actionLabel: "Assign to Partner/Client",
-        sourceIds: ["shelby-county", "indiana-fssa-dmha", "prevention-insights"],
-        applicantTypeRequired: "Eligible nonprofit, public entity, or community partner",
-        nocapsCanApplyDirectly: false,
-        partnerRole: true,
-      },
-      {
-        title: "Move restricted clinical, school, or government leads out of direct work",
-        lane: "Skip",
-        why: "These are frequent disqualifiers unless a qualified applicant owns the application.",
-        nextAction: "Skip direct application; only revive if an eligible applicant asks NoCapsAI to support the work.",
-        priority: "Medium",
-        actionLabel: "Skip",
-        sourceIds: ["grants-gov"],
-        applicantTypeRequired: "Verify source first",
-        nocapsCanApplyDirectly: false,
-        riskNotes: "Verify source first. Do not list NoCapsAI as applicant unless the funder allows for-profit entities.",
-      },
-    ];
-  }
-
-  return [
-    {
-      title: "Start with rural Indiana digital transformation and tech adoption programs",
-      lane: "NoCapsAI Direct",
-      why: "This is the strongest near-term lane for an Indiana for-profit AI/software company: rural small-business automation, websites, workflow tools, and technology adoption.",
-      nextAction: "Verify source first: confirm a current local, OCRA, chamber, utility, bank, or community foundation program is open and explicitly supports for-profit technology adoption.",
-      priority: "High",
-      actionLabel: "Research Source",
-      sourceIds: ["local-digital-transformation", "iedc-incentives"],
-      applicantTypeRequired: "For-profit small business or Indiana technology company",
-      nocapsCanApplyDirectly: true,
-      partnerRole: false,
-    },
-    {
-      title: "Use Indiana SBDC, TechPoint, and Indy Chamber as referral sources",
-      lane: "Watchlist",
-      why: "These organizations are useful for advice, introductions, and program discovery, but they should not be treated as direct grant funders without a verified live program.",
-      nextAction: "Ask for referrals to current grants, pitch competitions, incentives, financing, procurement, or technical-assistance programs before saving an opportunity.",
-      priority: "High",
-      actionLabel: "Mark as Watchlist",
-      sourceIds: ["indiana-sbdc", "techpoint", "indy-chamber"],
-      applicantTypeRequired: "Referral or verified downstream program",
-      nocapsCanApplyDirectly: false,
-      partnerRole: false,
-      riskNotes: "Advisory organization only until a specific active funding, pitch, loan, incentive, or procurement program is verified.",
-    },
-    {
-      title: "Check startup accelerators and pitch competitions",
-      lane: "NoCapsAI Direct",
-      why: "Pitch and accelerator programs can fit software/startup growth better than generic nonprofit foundation grants.",
-      nextAction: "Verify source first, then only advance if GrantFlow is positioned as a software product with a clear startup narrative, traction plan, and use of funds.",
-      priority: "High",
-      actionLabel: "Verify Eligibility",
-      sourceIds: ["elevate-ventures"],
-      applicantTypeRequired: "Indiana startup, software company, or tech ecosystem participant",
-      nocapsCanApplyDirectly: true,
-      partnerRole: false,
-      riskNotes: "Do not assume a grant exists; verify whether the active program is a grant, investment, pitch competition, accelerator, or advisory support.",
-    },
-    {
-      title: "Treat SBIR/STTR and NSF Seed Fund as R&D watchlist",
-      lane: "Watchlist",
-      why: "Funding fit can be strong, but application effort and registration burden are high and deadlines should not be assumed from Scout strategy data.",
-      nextAction: "Verify source first; only advance after defining a clear R&D/product development plan, commercialization angle, SAM.gov/UEI readiness, and Project Pitch path.",
-      priority: "Medium",
-      actionLabel: "Mark as Watchlist",
-      sourceIds: ["sba-sbir", "nsf-seed-fund"],
-      applicantTypeRequired: "For-profit small business with R&D/product development plan",
-      nocapsCanApplyDirectly: true,
-      partnerRole: false,
-      riskNotes: "Watchlist unless there is a clear R&D/product development plan. Do not claim an open deadline until verified at the source.",
-    },
-    {
-      title: "Track government contracts and subcontracts separately from grants",
-      lane: "NoCapsAI Direct",
-      why: "Procurement can fund AI automation, software, websites, and workflow services without requiring nonprofit status.",
-      nextAction: "Verify SAM.gov, Indiana procurement, subcontracting, NAICS fit, registration requirements, and open solicitation status.",
-      priority: "High",
-      actionLabel: "Research Source",
-      sourceIds: ["government-contracting"],
-      applicantTypeRequired: "For-profit vendor, small business, subcontractor, or registered supplier",
-      nocapsCanApplyDirectly: true,
-      partnerRole: false,
-      riskNotes: "Treat as contracting, not grant funding. Confirm registrations and procurement rules before pursuing.",
-    },
-    {
-      title: "Move 501(c)(3)-only, government-only, and nonprofit-only opportunities to partner/client lane",
-      lane: "Partner/Client",
-      why: "These may still be useful, but NoCapsAI LLC should support an eligible applicant instead of being listed as lead applicant.",
-      nextAction: "Assign to an eligible nonprofit, public entity, school, or client; position NoCapsAI as grant writer, vendor, contractor, or technical partner.",
-      priority: "High",
-      actionLabel: "Verify Eligibility",
-      sourceIds: ["nonprofit-vendor", "grants-gov-biz"],
-      applicantTypeRequired: "501(c)(3), government/public entity, nonprofit, school, or eligible partner",
-      nocapsCanApplyDirectly: false,
-      partnerRole: true,
-      riskNotes: "Do not list NoCapsAI LLC as applicant unless the funder explicitly allows for-profit entities.",
-    },
-  ];
+  return report.sourceBuckets.slice(0,3).map(source => ({
+    title:`Check ${source.name}`, lane:"Watchlist", priority:"Medium", actionLabel:"Verify Eligibility",
+    why:source.fitReason,
+    nextAction:"Use live source discovery above, then check the program's applicant rules, location, scope and dates before saving an opportunity.",
+    sourceIds:[source.id], applicantTypeRequired:"Confirm in the official program announcement",
+    riskNotes:"This is a research source, not confirmation that the organization can apply.",
+  }));
 }
 
 function getMoveUrl(report: FundingScoutReport, move: RecommendedMove): string {
@@ -297,7 +195,7 @@ function getMoveUrl(report: FundingScoutReport, move: RecommendedMove): string {
     report.sourceBuckets[0];
   const meta = source ? CATEGORY_META[source.category] : null;
   const eligibilityTag =
-    move.lane === "NoCapsAI Direct"
+    move.lane === "Direct applicant"
       ? "DIRECT_NOCAPSAI_ELIGIBLE"
       : move.lane === "Partner/Client"
       ? "PARTNER_OR_CLIENT_ELIGIBLE"
@@ -315,7 +213,7 @@ function getMoveUrl(report: FundingScoutReport, move: RecommendedMove): string {
     searchTerm: source?.recommendedSearchTerms[0],
     eligibilityTag,
     applicationStatus: move.lane === "Watchlist" || move.lane === "Skip" ? "WATCHLIST" : "ELIGIBILITY_REVIEW",
-    applicantOrganization: move.lane === "NoCapsAI Direct" ? report.orgName : "",
+    applicantOrganization: move.lane === "Direct applicant" ? report.orgName : "",
     applicantTypeRequired: move.applicantTypeRequired,
     nocapsCanApplyDirectly:
       move.nocapsCanApplyDirectly == null ? undefined : String(move.nocapsCanApplyDirectly),
@@ -435,7 +333,7 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
                 <CardTitle>Recommended Next Moves</CardTitle>
               </div>
               <span className="text-xs text-gray-400 font-normal">
-                Ranked by eligibility, local/state fit, effort, funding fit, and watchlist risk
+                Research starting points selected by applicant type and state; not confirmed matches
               </span>
             </CardHeader>
             <div className="space-y-3">
@@ -540,7 +438,7 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
                 <CardTitle>Priority Search Terms</CardTitle>
               </div>
               <span className="text-xs text-gray-400 font-normal">
-                {report.searchStrategies.length} strategies ranked by priority
+                {report.searchStrategies.length} topics from your profile
               </span>
             </CardHeader>
             <div className="space-y-2">
@@ -576,9 +474,9 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
             <div className="flex items-center gap-2 mb-3">
               <ExternalLink size={16} className="text-brand-600" />
               <h3 className="text-base font-semibold text-gray-900">
-                Ranked Sources
+                Research Sources
               </h3>
-              <span className="text-xs text-gray-400">(A = highest priority)</span>
+              <span className="text-xs text-gray-400">(grouped by source type)</span>
             </div>
             <div className="mb-3 flex flex-wrap gap-2">
               {SOURCE_FILTERS.map((filter) => (
@@ -716,7 +614,7 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
                         )}
 
                         {/* ── Action row ── */}
-                        <div className="flex items-center justify-between pt-1 border-t border-gray-100">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1 border-t border-gray-100">
                           <a
                             href={bucket.url}
                             target="_blank"
@@ -727,28 +625,32 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
                             Visit {bucket.name}
                           </a>
 
-                          {bucket.canAddVerifiedOpportunity ? (
+                          <div className="flex flex-wrap gap-2">
+                            <Link href="/search">
+                              <Button size="sm" variant="ghost" icon={<ExternalLink size={14} />}>
+                                Import Grant URL
+                              </Button>
+                            </Link>
                             <Link href={newOpportunityUrl}>
                               <Button
                                 size="sm"
                                 variant="secondary"
                                 icon={<PlusCircle size={14} />}
                               >
-                                Add Verified Opportunity
+                                Add Manual Opportunity
                               </Button>
                             </Link>
-                          ) : (
                             <a
                               href={bucket.url}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex"
                             >
-                              <Button size="sm" variant="secondary" icon={<Search size={14} />}>
+                              <Button size="sm" variant={bucket.canAddVerifiedOpportunity ? "ghost" : "secondary"} icon={<Search size={14} />}>
                                 {bucket.researchActionLabel}
                               </Button>
                             </a>
-                          )}
+                          </div>
                         </div>
                       </div>
                     )}
@@ -761,12 +663,12 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
           {/* ── Two-column: Project Angles + Do Not Chase ──────────────── */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
 
-            {/* Best Fit Project Angles */}
+            {/* Profile Topics to Explore */}
             <Card>
               <CardHeader>
                 <div className="flex items-center gap-2">
                   <Lightbulb size={17} className="text-brand-600" />
-                  <CardTitle>Best Fit Project Angles</CardTitle>
+                  <CardTitle>Profile Topics to Explore</CardTitle>
                 </div>
               </CardHeader>
               <ul className="space-y-3">
