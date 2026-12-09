@@ -1,5 +1,5 @@
 /**
- * GrantFlow AI — Apply pending schema changes at deploy time
+ * GrantFlow AI - Apply pending schema changes at deploy time
  *
  * Runs as part of `npm run build`, so a deployment can never go live against a
  * database that is missing the columns the new code needs.
@@ -8,8 +8,8 @@
  * `prisma db push`, so Prisma's migration history does not match what is
  * actually in the database, and `migrate deploy` would try to re-run an early
  * migration and fail. Instead, each file listed below is written to be
- * idempotent — every statement is guarded with IF [NOT] EXISTS or a WHERE
- * clause — so applying it is safe whether or not it has run before, and safe to
+ * idempotent - every statement is guarded with IF [NOT] EXISTS or a WHERE
+ * clause - so applying it is safe whether or not it has run before, and safe to
  * run on every deploy.
  *
  * Nothing here drops or rewrites existing data: the files only add columns,
@@ -52,6 +52,18 @@ export function statementsIn(sql: string): string[] {
 }
 
 async function main() {
+  // Vercel sets VERCEL_ENV to "preview" or "development" for non-production builds.
+  // Preview deployments share no database with production, so schema migrations are
+  // irrelevant there and failing the build on a missing DATABASE_URL would be wrong.
+  // Only production builds must have DATABASE_URL and run these migrations.
+  const vercelEnv = process.env.VERCEL_ENV;
+  if (vercelEnv && vercelEnv !== "production") {
+    console.log(
+      `[deploy-migrate] VERCEL_ENV=${vercelEnv} - skipping migrations (production only).`
+    );
+    return;
+  }
+
   if (!process.env.DATABASE_URL) {
     console.error(
       "[deploy-migrate] DATABASE_URL is not set. Refusing to build: the app would " +
