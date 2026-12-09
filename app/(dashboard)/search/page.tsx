@@ -10,6 +10,7 @@ import { Search, ExternalLink, ArrowRight, Info, Zap } from "lucide-react";
 import Link from "next/link";
 import { librarySearchWhere, applicantFilterForOrg } from "@/lib/search/query";
 import { scoutTopics } from "@/lib/search/scout-topics";
+import { FundingDiscovery } from "@/components/funding-discovery/funding-discovery";
 import { GrantSearchBox } from "@/components/search/grant-search-box";
 
 export const metadata = { title: "Grant Search" };
@@ -26,12 +27,13 @@ export default async function SearchPage(
   const query = searchParams.q ?? "";
   const libraryMode = searchParams.mode === "library";
   const org = session.user.organizationId ? await prisma.organization.findUnique({
-    where: { id: session.user.organizationId }, select: { name: true, orgType: true, missionStatement: true, programsServices: true, targetPopulation: true, geographicArea: true, state: true },
+    where: { id: session.user.organizationId }, select: { name: true, orgType: true, missionStatement: true, programsServices: true, targetPopulation: true, geographicArea: true, state: true, city: true },
   }) : null;
   if (!libraryMode) return (
     <div>
       <Topbar title="Grant Search" userName={session.user.name ?? undefined} />
       <div className="p-6 max-w-5xl mx-auto">
+        {org && <FundingDiscovery organizationKey={org.name} state={org.state} initialQuery={query} />}
         <GrantSearchBox profile={org ?? undefined} suggestions={org ? scoutTopics(org) : undefined} initialQuery={query} initialApplicant={applicantFilterForOrg(org?.orgType)} autoSearch={!!query.trim()} />
       </div>
     </div>

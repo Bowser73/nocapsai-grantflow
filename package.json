@@ -13,6 +13,7 @@
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
     "typecheck": "tsc --noEmit",
+    "test:local-funding": "node --import tsx scripts/check-local-funding.ts && node scripts/check-local-funding-ui.cjs",
     "test:search": "node --import tsx scripts/check-grant-search.ts && node scripts/check-grant-search-ui.cjs"
   },
   "dependencies": {

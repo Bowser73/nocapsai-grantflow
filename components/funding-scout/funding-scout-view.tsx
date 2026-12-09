@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { FundingDiscovery } from "@/components/funding-discovery/funding-discovery";
 import { GrantSearchBox } from "@/components/search/grant-search-box";
 import { scoutTopics } from "@/lib/search/scout-topics";
 import { applicantFilterForOrg } from "@/lib/search/query";
@@ -427,6 +428,7 @@ export function FundingScoutView({ org }: FundingScoutViewProps) {
             at {report.generatedAt.toLocaleTimeString()}
           </p>
 
+          <FundingDiscovery organizationKey={org.name} state={org.state} />
           <GrantSearchBox
             key={report.generatedAt.toISOString()}
             profile={org}

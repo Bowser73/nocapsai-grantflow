@@ -20,6 +20,7 @@ const root = createRoot(container);
 let calls = [];
 let respond;
 global.fetch = async (url, options) => {
+  if (url === "/api/funding/discover") return new Response(JSON.stringify({organization:"Test org",results:[],coverage:7,reviewedOn:"2026-12-09",checkedAt:"2026-12-09T12:00:00Z"}));
   const body = JSON.parse(options.body);
   calls.push({ url, body, signal: options.signal });
   return respond(body);
