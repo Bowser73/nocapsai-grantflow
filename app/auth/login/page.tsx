@@ -4,15 +4,18 @@ import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Sparkles, Mail, Lock, AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AuthShell } from "@/components/marketing/auth-shell";
 
 // Inner component isolated so Suspense can wrap useSearchParams safely
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") ?? "/dashboard";
+  const justRegistered = searchParams.get("registered") === "1";
+  const justReset = searchParams.get("reset") === "1";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,22 +29,44 @@ function LoginForm() {
 
     // Normalize email to match how it is stored/looked up server-side
     // (the authorize callback trims + lowercases before the DB lookup).
-    const result = await signIn("credentials", {
-      email: email.trim().toLowerCase(),
-      password,
-      redirect: false,
-    });
+    try {
+      const result = await signIn("credentials", {
+        email: email.trim().toLowerCase(),
+        password,
+        redirect: false,
+      });
 
-    if (result?.error) {
-      setError("Invalid email or password.");
+      if (result?.error === "CredentialsSignin") {
+        setError("Invalid email or password.");
+      } else if (!result || result.error || !result.ok) {
+        setError("Sign-in is temporarily unavailable. Please try again shortly.");
+      } else {
+        router.push(callbackUrl);
+        router.refresh();
+      }
+    } catch {
+      setError("Unable to reach the sign-in service. Check your connection and try again.");
+    } finally {
       setLoading(false);
-    } else {
-      router.push(callbackUrl);
     }
   }
 
   return (
     <>
+      {justRegistered && !error && (
+        <div className="flex items-center gap-2 bg-green-50 text-stamp-green border border-green-200 rounded-md px-3 py-2.5 text-sm mb-4">
+          <CheckCircle size={16} className="shrink-0" />
+          Your account is ready. Log in to set up your organization.
+        </div>
+      )}
+
+      {justReset && !error && (
+        <div className="flex items-center gap-2 bg-green-50 text-stamp-green border border-green-200 rounded-md px-3 py-2.5 text-sm mb-4">
+          <CheckCircle size={16} className="shrink-0" />
+          Your password was changed. Log in with your new password.
+        </div>
+      )}
+
       {/* Error */}
       {error && (
         <div className="flex items-center gap-2 bg-red-50 text-red-700 border border-red-200 rounded-md px-3 py-2.5 text-sm mb-4">
@@ -51,7 +76,7 @@ function LoginForm() {
       )}
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-gray-200 shadow-sm p-6 flex flex-col gap-4">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <Input
           label="Email"
           type="email"
@@ -70,58 +95,42 @@ function LoginForm() {
           autoComplete="current-password"
           placeholder="••••••••"
         />
-        <Button type="submit" loading={loading} className="w-full mt-1">
-          Sign in
+        <div className="-mt-2 text-right">
+          <Link href="/auth/forgot-password" className="text-sm font-semibold text-[#00a96b] hover:underline">
+            Forgot password?
+          </Link>
+        </div>
+        <Button type="submit" loading={loading} className="w-full mt-1 h-11 bg-[#00ec95] font-bold text-[#002319] hover:bg-[#65ffbe] focus-visible:ring-[#00ec95]">
+          Log in
         </Button>
       </form>
-
-      {/* Demo credentials */}
-      <div className="mt-4 bg-brand-50 border border-brand-100 rounded-md px-4 py-3 text-center">
-        <p className="text-xs font-semibold text-brand-700 mb-0.5">Demo account</p>
-        <p className="text-xs text-brand-600">demo@grantflow.ai / demo1234!</p>
-        <button
-          type="button"
-          onClick={() => { setEmail("demo@grantflow.ai"); setPassword("demo1234!"); }}
-          className="text-xs text-brand-500 underline mt-1"
-        >
-          Fill in demo credentials
-        </button>
-      </div>
     </>
   );
 }
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-sm">
-        {/* Logo */}
-        <div className="flex flex-col items-center mb-8">
-          <div className="w-11 h-11 rounded-xl bg-brand-600 flex items-center justify-center mb-3 shadow">
-            <Sparkles className="w-6 h-6 text-white" />
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900">GrantFlow AI</h1>
-          <p className="text-sm text-gray-500 mt-1">Sign in to your account</p>
-        </div>
-
-        <Suspense
-          fallback={
-            <div className="flex justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-brand-400" />
-            </div>
-          }
-        >
-          <LoginForm />
-        </Suspense>
-
-        {/* Sign up link */}
-        <p className="text-center text-sm text-gray-500 mt-4">
-          Don&apos;t have an account?{" "}
-          <Link href="/auth/register" className="text-brand-600 font-medium hover:underline">
-            Create one
+    <AuthShell
+      title="Log in"
+      subtitle="Pick up where you left off."
+      footer={
+        <>
+          New to GrantFlow?{" "}
+          <Link href="/auth/register" className="font-semibold text-[#00ec95] underline">
+            Create a free account
           </Link>
-        </p>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <Suspense
+        fallback={
+          <div className="flex justify-center py-8">
+            <Loader2 className="w-6 h-6 animate-spin text-brand-400" />
+          </div>
+        }
+      >
+        <LoginForm />
+      </Suspense>
+    </AuthShell>
   );
 }

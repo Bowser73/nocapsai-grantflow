@@ -8,6 +8,7 @@ import { auth } from "@/auth";
 import prisma from "@/lib/db/prisma";
 import { computeProfileCompleteness } from "@/lib/utils";
 import { z } from "zod";
+import { canCreateOrganization } from "@/lib/billing/entitlements";
 
 const schema = z.object({
   userId: z.string(),
@@ -41,6 +42,11 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const data = schema.parse(body);
 
+    const limit = await canCreateOrganization(session.user.id);
+    if (!limit.allowed) {
+      return NextResponse.json({ error: limit.message, limit: limit.kind }, { status: 402 });
+    }
+
     const profileCompleteness = computeProfileCompleteness(data as Record<string, unknown>);
 
     const { userId, ...orgData } = data;
@@ -50,13 +56,14 @@ export async function POST(req: NextRequest) {
         ...orgData,
         orgType: data.orgType as never,
         profileCompleteness,
-        users: { connect: { id: data.userId } },
+        createdByUserId: session.user.id,
+        users: { connect: { id: session.user.id } },
       },
     });
 
-    // Link user to org
+    // Link the signed-in user to the org (never a userId from the request body)
     await prisma.user.update({
-      where: { id: data.userId },
+      where: { id: session.user.id },
       data: { organizationId: org.id },
     });
 
@@ -64,7 +71,7 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     console.error("Create org error:", error);
     if (error instanceof z.ZodError) {
-      return NextResponse.json({ error: "Invalid input.", details: error.errors }, { status: 400 });
+      return NextResponse.json({ error: "Invalid input.", details: error.issues }, { status: 400 });
     }
     return NextResponse.json({ error: "Internal server error." }, { status: 500 });
   }

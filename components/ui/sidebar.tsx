@@ -13,11 +13,14 @@ import {
   FileText,
   Settings,
   ChevronRight,
-  Sparkles,
   LogOut,
   Inbox,
+  Bell,
+  Landmark,
+  Sparkles,
 } from "lucide-react";
 import { ProfileSwitcher } from "@/components/ui/profile-switcher";
+import { Logo } from "@/components/brand/logo";
 import type { OrgSummary } from "@/lib/user-orgs";
 
 const navItems = [
@@ -48,6 +51,11 @@ const navItems = [
     icon: Inbox,
   },
   {
+    label: "Foundation Finder",
+    href: "/foundations",
+    icon: Landmark,
+  },
+  {
     label: "Applications",
     href: "/grants",
     icon: FolderOpen,
@@ -63,6 +71,11 @@ const navItems = [
     icon: FileText,
   },
   {
+    label: "Notifications",
+    href: "/notifications",
+    icon: Bell,
+  },
+  {
     label: "Settings",
     href: "/settings",
     icon: Settings,
@@ -74,22 +87,42 @@ interface SidebarProps {
   activeOrgId?: string | null;
   /** @deprecated use orgs + activeOrgId instead */
   orgName?: string;
+  unreadNotifications?: number;
 }
 
-export function Sidebar({ orgs, activeOrgId, orgName }: SidebarProps) {
+export function Sidebar({ orgs, activeOrgId, orgName, unreadNotifications = 0 }: SidebarProps) {
   const pathname = usePathname();
 
   const showSwitcher = orgs && orgs.length > 0;
 
   return (
-    <aside className="w-60 shrink-0 flex flex-col bg-gradient-to-b from-brand-700 to-brand-800 h-screen sticky top-0">
+    <aside className="w-60 shrink-0 flex flex-col h-screen sticky top-0 bg-[#06151c] bg-[radial-gradient(120%_60%_at_0%_0%,rgba(0,236,149,.14),transparent_60%),linear-gradient(180deg,#0c2a2e,#06151c)]">
       {/* Logo */}
-      <div className="h-14 flex items-center px-5 border-b border-white/10">
-        <Link href="/dashboard" className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-md bg-white/20 flex items-center justify-center">
-            <Sparkles className="w-4 h-4 text-white" />
-          </div>
-          <span className="font-bold text-white text-[15px]">GrantFlow AI</span>
+      <div className="flex flex-col gap-3 px-5 pt-4 pb-3 border-b border-white/10">
+        <a
+          href="https://nocapsai.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="NoCapsAI website"
+          className="group inline-flex w-fit items-center gap-2.5 rounded-md"
+        >
+          <span className="flex">
+            {[3, 1, 2].map((n) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={n}
+                src={`/brand/nocapsai-logo-${n}.webp`}
+                alt=""
+                width={34}
+                height={34}
+                className="-mr-2 h-[34px] w-[34px] rounded-full border-2 border-[#0c2a2e] object-cover shadow-[0_0_12px_rgba(0,236,149,.35)] transition-transform group-hover:-translate-y-0.5"
+              />
+            ))}
+          </span>
+          <span className="ml-2.5 font-bold text-[17px] tracking-tight text-white group-hover:text-mint">NoCapsAI</span>
+        </a>
+        <Link href="/dashboard" aria-label="GrantFlow dashboard" className="w-fit">
+          <Logo tone="light" />
         </Link>
       </div>
 
@@ -130,7 +163,7 @@ export function Sidebar({ orgs, activeOrgId, orgName }: SidebarProps) {
               className={cn(
                 "flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium mb-0.5 group transition-colors",
                 isActive
-                  ? "bg-white/20 text-white"
+                  ? "bg-white/10 text-white shadow-[inset_3px_0_0_0_#00EC95]"
                   : "text-brand-200 hover:bg-white/10 hover:text-white"
               )}
             >
@@ -142,6 +175,11 @@ export function Sidebar({ orgs, activeOrgId, orgName }: SidebarProps) {
                 size={18}
               />
               <span className="flex-1">{item.label}</span>
+              {item.href === "/notifications" && unreadNotifications > 0 && (
+                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-highlight text-[11px] font-bold text-brand-900 flex items-center justify-center">
+                  {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                </span>
+              )}
               {isActive && <ChevronRight className="w-3.5 h-3.5 text-white/60" />}
             </Link>
           );

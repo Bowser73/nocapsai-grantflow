@@ -41,11 +41,24 @@ export const authConfig = {
       // Always allow auth API routes
       if (isApiAuthRoute) return true;
 
+      // Machine-to-machine endpoints that verify their own secret/signature
+      // instead of a login session (Vercel Cron, Stripe webhooks).
+      if (
+        nextUrl.pathname.startsWith("/api/cron/") ||
+        nextUrl.pathname === "/api/billing/webhook"
+      ) {
+        return true;
+      }
+
       // Redirect logged-in users away from auth pages
       if (isAuthPage) {
         if (isLoggedIn) return Response.redirect(new URL("/dashboard", nextUrl));
         return true;
       }
+
+      // These pages and the Android association document are public.
+      const publicPaths = ["/", "/android", "/privacy", "/delete-account", "/.well-known/assetlinks.json"];
+      if (publicPaths.includes(nextUrl.pathname)) return true;
 
       // Require login for everything else
       if (!isLoggedIn) return false;
