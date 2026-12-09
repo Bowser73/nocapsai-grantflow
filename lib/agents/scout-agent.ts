@@ -183,6 +183,7 @@ export interface ExistingGrantOrgMatchLike {
   scoreConfidence: string;
   canApplyDirectly: string;
   eligibilityStatus: string;
+  reviewDecision: string | null;
 }
 
 /**
@@ -191,14 +192,22 @@ export interface ExistingGrantOrgMatchLike {
  * `reviewDecision`, `reviewedById`, or `reviewedAt` — those are exclusively set by
  * a human via the review-decision API. Automated re-scoring always outranks nothing;
  * a human decision always outranks automated recommendations.
+ *
+ * When a human has set a reviewDecision, eligibilityStatus is also preserved so
+ * that a "Mark Not Eligible" action is not silently undone by an automated rescore.
  */
-export function mergeGrantOrgMatchUpdate(fresh: OrgMatchResult, scoutRunId: string) {
+export function mergeGrantOrgMatchUpdate(
+  fresh: OrgMatchResult,
+  scoutRunId: string,
+  existing?: { reviewDecision: string | null },
+) {
+  const preserveHumanEligibility = existing?.reviewDecision != null;
   const payload = {
     matchScore: fresh.matchScore,
     scoreConfidence: fresh.scoreConfidence,
     canApplyDirectly: fresh.canApplyDirectly,
     couldBeVendorPartner: fresh.couldBeVendorPartner,
-    eligibilityStatus: fresh.eligibilityStatus,
+    ...(preserveHumanEligibility ? {} : { eligibilityStatus: fresh.eligibilityStatus }),
     fitRationale: fresh.fitRationale,
     informationGaps: fresh.informationGaps,
     scoutRunId,
@@ -486,7 +495,7 @@ export async function runScoutAgent(params: RunScoutAgentParams): Promise<RunSco
             });
             matchesCreated += 1;
           } else {
-            const updatePayload = mergeGrantOrgMatchUpdate(fresh, run.id);
+            const updatePayload = mergeGrantOrgMatchUpdate(fresh, run.id, existingMatch);
             await prisma.grantOrgMatch.update({ where: { id: existingMatch.id }, data: updatePayload });
             matchesUpdated += 1;
 

@@ -260,18 +260,36 @@ export function extractOpportunityFromHtml(html: string, sourceUrl: string, chec
   };
 }
 
+const MAX_REDIRECTS = 5;
+
+async function fetchWithSafeRedirects(startUrl: URL): Promise<Response> {
+  let currentUrl = startUrl;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    await assertPublicOfficialUrl(currentUrl);
+    const response = await fetch(currentUrl.toString(), {
+      redirect: "manual",
+      signal: AbortSignal.timeout(12_000),
+      headers: {
+        Accept: "text/html,application/xhtml+xml",
+        "User-Agent": "GrantFlowAI-OfficialSourceImporter/1.0",
+      },
+    });
+    if (response.status < 300 || response.status >= 400) return response;
+    if (hop === MAX_REDIRECTS) break;
+    const location = response.headers.get("location");
+    if (!location) throw new ImportValidationError("Redirect response had no Location header.");
+    try {
+      currentUrl = normalizeOfficialUrl(new URL(location, currentUrl.toString()).toString());
+    } catch {
+      throw new ImportValidationError("Redirect URL is invalid.");
+    }
+  }
+  throw new ImportValidationError("Too many redirects for this URL.");
+}
+
 export async function fetchOfficialOpportunity(urlText: string): Promise<ImportedOpportunityDraft> {
   const url = normalizeOfficialUrl(urlText);
-  await assertPublicOfficialUrl(url);
-
-  const response = await fetch(url, {
-    redirect: "follow",
-    signal: AbortSignal.timeout(12_000),
-    headers: {
-      Accept: "text/html,application/xhtml+xml",
-      "User-Agent": "GrantFlowAI-OfficialSourceImporter/1.0",
-    },
-  });
+  const response = await fetchWithSafeRedirects(url);
 
   if (!response.ok) {
     throw new ImportValidationError(`The official source could not be retrieved (${response.status}).`);

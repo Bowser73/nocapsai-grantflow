@@ -174,7 +174,7 @@ export async function POST(req: NextRequest) {
           ? `${data.fundingMin ?? "Not stated"} - ${data.fundingMax ?? "Not stated"}`
           : null,
       deadline,
-      isRolling: !deadline,
+      isRolling: false,
       applicationUrl,
       sourceUrl: data.sourceUrl,
       requirements: buildRequirements(data),
