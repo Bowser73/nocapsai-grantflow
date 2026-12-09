@@ -1,3 +1,4 @@
+import { isolatePreviewAuth, localLoginDestination } from "@/lib/preview-auth";
 import assert from "node:assert/strict";
 import { searchTerms, librarySearchWhere, applicantFilterForOrg, isApplicantFilter } from "@/lib/search/query";
 import { parseSearchResponse, parseDeadline, mapOpportunity, searchGrantsGov } from "@/lib/search/grants-gov";
@@ -19,6 +20,20 @@ test("NoCapsAI profile separates technology leads from unrelated clinical awards
   assert.equal(profileRelevance({ ...base, title: "Artificial intelligence commercialization", description: "Small business research" }, org).rank, 2);
   assert.equal(profileRelevance({ ...base, title: "Community sports", description: "Youth recreation" }, org).rank, 0);
   assert.deepEqual(scoutTopics(org), ["artificial intelligence", "technology"]);
+});
+
+test("Preview authentication cannot inherit production URL overrides", () => {
+  const env = { VERCEL_ENV: "preview", AUTH_URL: "https://production.example", NEXTAUTH_URL: "https://production.example" };
+  isolatePreviewAuth(env);
+  assert.equal(env.AUTH_URL, undefined);
+  assert.equal(env.NEXTAUTH_URL, undefined);
+  for (const VERCEL_ENV of ["production", undefined]) {
+    const unchanged = { VERCEL_ENV, AUTH_URL: "https://production.example" };
+    isolatePreviewAuth(unchanged);
+    assert.equal(unchanged.AUTH_URL, "https://production.example");
+  }
+  for (const value of ["https://production.example/search", "//production.example", "/\\production.example", "javascript:alert(1)"]) assert.equal(localLoginDestination(value), "/dashboard");
+  assert.equal(localLoginDestination("/search?q=technology"), "/search?q=technology");
 });
 
 // Demonstrate the original bug against a relevant record, then exercise the actual new Prisma predicate.

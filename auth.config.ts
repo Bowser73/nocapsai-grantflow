@@ -4,6 +4,9 @@
  * Full auth config with Prisma adapter lives in auth.ts.
  */
 import type { NextAuthConfig } from "next-auth";
+import { isolatePreviewAuth } from "@/lib/preview-auth";
+
+isolatePreviewAuth(process.env);
 
 export const authConfig = {
   // Long-lived JWT session: sign in once, stay signed in for ~1 year.
